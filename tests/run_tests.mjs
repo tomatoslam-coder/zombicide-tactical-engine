@@ -328,4 +328,322 @@ test("8. Multi-phase BOSS action-boundary phase-cap truncates overflow hits with
   assert.equal(dragon.hp, 3, "Phase 2 HP must remain untouched (3/3) due to phase-cap truncation");
 });
 
+// Load missions_01_10.json for Mission & Vehicle Hook tests
+const missionsPath = path.resolve(__dirname, "../data/missions_01_10.json");
+const missionsPack = JSON.parse(fs.readFileSync(missionsPath, "utf8"));
+const missionsById = Object.fromEntries(missionsPack.missions.map((m) => [m.id, m]));
+
+// 9. CoreEngine.applyMission & mysteryPool overlay across all 10 missions
+test("9. CoreEngine.applyMission overlays all 10 missions cleanly and shuffles mysteryPool onto mystery objectives", () => {
+  for (const m of missionsPack.missions) {
+    const eng = new CoreEngine(gameData, { seed: 100 + m.number, mission: m });
+    assert.equal(eng.state.phase, "PLAYER_PHASE");
+    assert.ok(Object.keys(eng.state.zones).length > 0, `${m.id} must have zones`);
+    assert.ok(Array.isArray(eng.state.boardTiles) && eng.state.boardTiles.length > 0, `${m.id} must have boardTiles`);
+    for (const surv of Object.values(eng.state.survivors)) {
+      assert.ok(eng.state.zones[surv.zoneId], `${m.id} survivor ${surv.id} must spawn in a valid zone`);
+    }
+  }
+
+  // Mission 09 mysteryPool assignment
+  const engM9 = new CoreEngine(gameData, { seed: 99, mission: missionsById.mission_09 });
+  const allObjs = Object.values(engM9.state.zones).flatMap((z) => z.objectives || []);
+  const recruitObjs = allObjs.filter((o) => o.onActivateEffect === "RECRUIT_RANDOM_SURVIVOR");
+  const blueObjs = allObjs.filter((o) => o.unlocksColor === "BLUE");
+  assert.equal(recruitObjs.length, 3, "Mission 09 must assign 3 RECRUIT_RANDOM_SURVIVOR mystery objectives");
+  assert.equal(blueObjs.length, 1, "Mission 09 must assign 1 BLUE unlock mystery objective");
+});
+
+// 10. Color-locked doors block OPEN_DOOR until unlocksColor objective activates doors & spawnPointColor
+test("10. Color-locked door blocks OPEN_DOOR until unlocksColor objective unlocks door & activates colored spawn", () => {
+  const eng = new CoreEngine(gameData, { seed: 20, mission: missionsById.mission_08 });
+  const blueLinkIdx = eng.state.links.findIndex((l) => l.lockColor === "BLUE");
+  assert.ok(blueLinkIdx !== -1, "Mission 08 must have a BLUE locked door");
+  const blueLink = eng.state.links[blueLinkIdx];
+
+  // Move Doug (crowbar) adjacent to blue locked door
+  eng.dispatch({ type: "SELECT_SURVIVOR", survivorId: "doug" });
+  eng.state.survivors.doug.zoneId = blueLink.from;
+  const blocked = eng.dispatch({ type: "OPEN_DOOR", linkIndex: blueLinkIdx });
+  assert.equal(blocked.ok, false, "BLUE locked door must block OPEN_DOOR before unlock");
+
+  // Inactive BLUE spawn must not spawn during SPAWN_PHASE
+  const blueSpawnZone = Object.values(eng.state.zones).find((z) => z.spawnPointColor === "BLUE");
+  assert.ok(blueSpawnZone, "Mission 08 must have a BLUE spawn zone");
+  assert.equal(blueSpawnZone.spawnActive, false, "BLUE spawn must start inactive");
+
+  // Find objective that unlocks BLUE
+  let blueObjZoneId = null;
+  let blueObjId = null;
+  for (const z of Object.values(eng.state.zones)) {
+    const found = (z.objectives || []).find((o) => o.unlocksColor === "BLUE");
+    if (found) {
+      blueObjZoneId = z.id;
+      blueObjId = found.id;
+      break;
+    }
+  }
+  assert.ok(blueObjId, "Mission 08 must have a BLUE unlock objective");
+  eng.state.enemies = [];
+  eng.state.survivors.doug.zoneId = blueObjZoneId;
+  const pickRes = eng.dispatch({ type: "PICKUP_OBJECTIVE", objectiveId: blueObjId });
+  assert.equal(pickRes.ok, true);
+  assert.equal(eng.state.links[blueLinkIdx].colorUnlocked, true, "BLUE door must be unlocked");
+  assert.equal(blueSpawnZone.spawnActive, true, "BLUE spawn zone must be activated");
+
+  // Now Doug can open the previously locked BLUE door
+  eng.state.survivors.doug.zoneId = blueLink.from;
+  const openRes = eng.dispatch({ type: "OPEN_DOOR", linkIndex: blueLinkIdx });
+  assert.equal(openRes.ok, true, "Unlocked BLUE door must now open");
+  assert.equal(eng.state.links[blueLinkIdx].isOpen, true);
+});
+
+// 11. Linked sensor doors open simultaneously and trigger first-open building spawns
+test("11. Linked sensor doors (linkedDoorGroupId) open all doors in group and trigger building spawns", () => {
+  const eng = new CoreEngine(gameData, { seed: 21, noShuffle: true, mission: missionsById.mission_07 });
+  const sensorIndices = eng.state.links
+    .map((l, idx) => ({ l, idx }))
+    .filter(({ l }) => l.linkedDoorGroupId === "sensor_1");
+  assert.ok(sensorIndices.length >= 2, "Mission 07 must have multiple sensor_1 linked doors");
+
+  const first = sensorIndices[0];
+  eng.dispatch({ type: "SELECT_SURVIVOR", survivorId: "doug" });
+  eng.state.survivors.doug.zoneId = first.l.from;
+  const res = eng.dispatch({ type: "OPEN_DOOR", linkIndex: first.idx });
+  assert.equal(res.ok, true);
+  for (const { idx } of sensorIndices) {
+    assert.equal(eng.state.links[idx].isOpen, true, `Linked door #${idx} must open simultaneously`);
+  }
+  assert.ok(Object.keys(eng.state.openedBuildings).length > 0, "Opening linked doors must mark buildings opened");
+});
+
+// 12. Objective onActivateEffect: HEAL_1_WOUND & RECRUIT_RANDOM_SURVIVOR
+test("12. Objective HEAL_1_WOUND removes 1 wound card; RECRUIT_RANDOM_SURVIVOR adds unused survivor with full AP", () => {
+  const eng = new CoreEngine(gameData, { seed: 22 });
+  eng.state.enemies = [];
+  // Give Phil 1 wound card
+  eng.state.survivors.phil.slots[2] = { itemId: gameData.rules.woundItemId, needsReload: false };
+  assert.equal(countSurvivorWounds(eng.state.survivors.phil, gameData), 1);
+
+  eng.state.zones.zone_safehouse.objectives = [
+    { id: "obj_heal", name: "急救包", onActivateEffect: "HEAL_1_WOUND", xpReward: 5 },
+    { id: "obj_recruit", name: "求救訊號", onActivateEffect: "RECRUIT_RANDOM_SURVIVOR", xpReward: 5 },
+  ];
+
+  const healRes = eng.dispatch({ type: "PICKUP_OBJECTIVE", objectiveId: "obj_heal" });
+  assert.equal(healRes.ok, true);
+  assert.equal(countSurvivorWounds(eng.state.survivors.phil, gameData), 0, "HEAL_1_WOUND must remove 1 wound card");
+
+  const beforeCount = Object.keys(eng.state.survivors).length;
+  const recRes = eng.dispatch({ type: "PICKUP_OBJECTIVE", objectiveId: "obj_recruit" });
+  assert.equal(recRes.ok, true);
+  const afterIds = Object.keys(eng.state.survivors);
+  assert.equal(afterIds.length, beforeCount + 1, "RECRUIT_RANDOM_SURVIVOR must add 1 unused survivor");
+  const recruited = eng.state.survivors[afterIds[afterIds.length - 1]];
+  assert.equal(recruited.zoneId, "zone_safehouse", "Recruited survivor must spawn in active survivor's zone");
+  assert.equal(recruited.resources.ap, recruited.resources.maxAp, "Recruited survivor must start with full AP");
+  assert.ok(recruited.slots.every((s) => s === null), "Recruited survivor must start with empty slots");
+});
+
+// 13. DESTROY_SPAWN_POINT & ALL_SPAWN_POINTS_DESTROYED victory
+test("13. DESTROY_SPAWN_POINT requires 0 enemies, disables spawnPoint, and triggers ALL_SPAWN_POINTS_DESTROYED victory", () => {
+  const eng = new CoreEngine(gameData, { seed: 23, mission: missionsById.mission_07 });
+  const destructibleIds = Object.keys(eng.state.zones).filter(
+    (zId) => eng.state.zones[zId].spawnPoint && eng.state.zones[zId].destructible
+  );
+  assert.ok(destructibleIds.length >= 1);
+
+  // Blocked while enemy is in the zone
+  eng.state.enemies = [];
+  eng.spawnEnemies("walker", 1, destructibleIds[0], { isNewSpawn: false });
+  eng.state.survivors.phil.zoneId = destructibleIds[0];
+  const blocked = eng.dispatch({ type: "DESTROY_SPAWN_POINT" });
+  assert.equal(blocked.ok, false, "DESTROY_SPAWN_POINT must be blocked when enemies occupy the zone");
+
+  // Clear enemies and destroy all destructible spawn points
+  eng.state.enemies = [];
+  for (const zId of destructibleIds) {
+    eng.state.survivors.phil.zoneId = zId;
+    eng.state.survivors.phil.resources.ap = 3;
+    const res = eng.dispatch({ type: "DESTROY_SPAWN_POINT" });
+    assert.equal(res.ok, true);
+    assert.equal(eng.state.zones[zId].spawnPoint, false);
+    assert.equal(eng.state.zones[zId].spawnDestroyed, true);
+  }
+  assert.equal(eng.state.phase, "VICTORY", "Destroying all spawn points must trigger VICTORY in Mission 07");
+});
+
+// 14. Zombie Exit & Escaped Counter -> immediate DEFEAT
+test("14. Zombies activating in isZombieExit zone escape off-board and trigger DEFEAT at maxEscapedZombies", () => {
+  const eng = new CoreEngine(gameData, { seed: 24, mission: missionsById.mission_07 });
+  eng.state.enemies = [];
+  // Disable spawn points so only escape logic runs
+  for (const z of Object.values(eng.state.zones)) z.spawnPoint = false;
+
+  const zExitId = Object.keys(eng.state.zones).find((zId) => eng.state.zones[zId].isZombieExit);
+  assert.ok(zExitId, "Mission 07 must have an isZombieExit zone");
+  const maxEsc = eng.gameData.scenario.maxEscapedZombies;
+  assert.equal(maxEsc, 4);
+
+  eng.spawnEnemies("walker", maxEsc, zExitId, { isNewSpawn: false });
+  eng.dispatch({ type: "END_PLAYER_PHASE" });
+  assert.equal(eng.state.escapedZombies, maxEsc, "All walkers in zombie exit must escape");
+  assert.equal(eng.state.phase, "DEFEAT", "Reaching maxEscapedZombies must trigger immediate DEFEAT");
+});
+
+// 15. Vehicles: ENTER/EXIT, friendly fire exclusion, DRIVE_RAM, SEARCH_VEHICLE, LOAD/UNLOAD_CARGO, CARGO_EXTRACTED
+test("15. Vehicles: enter/exit, passenger friendly-fire immunity, DRIVE_RAM priority, sports/police search, cargo extraction", () => {
+  const eng = new CoreEngine(gameData, {
+    seed: 25,
+    diceQueue: [6, 6, 6],
+    mission: missionsById.mission_06,
+  });
+  eng.state.enemies = [];
+  const policeCar = eng.state.vehicles.find((v) => v.type === "POLICE_CAR");
+  const sportsCar = eng.state.vehicles.find((v) => v.type === "SPORTS_CAR");
+  assert.ok(policeCar && sportsCar, "Mission 06 must have POLICE_CAR and SPORTS_CAR");
+
+  // Enter police car with Phil
+  eng.state.survivors.phil.zoneId = policeCar.zoneId;
+  const enterRes = eng.dispatch({ type: "ENTER_VEHICLE", vehicleId: policeCar.id });
+  assert.equal(enterRes.ok, true);
+  assert.equal(eng.state.survivors.phil.inVehicleId, policeCar.id);
+  assert.ok(policeCar.passengers.includes("phil"));
+
+  // Walking MOVE blocked while inside vehicle
+  const openNeighbor = eng.state.links.find(
+    (l) => l.isOpen && (l.from === policeCar.zoneId || l.to === policeCar.zoneId)
+  );
+  const destZoneId = openNeighbor.from === policeCar.zoneId ? openNeighbor.to : openNeighbor.from;
+  const blockedMove = eng.dispatch({ type: "MOVE", targetZoneId: destZoneId });
+  assert.equal(blockedMove.ok, false, "Walking MOVE must be blocked while in vehicle");
+
+  // Ranged friendly fire excludes passenger Phil inside vehicle (move Doug & Amy elsewhere first)
+  eng.state.survivors.doug.zoneId = "m6_highway_exit";
+  eng.state.survivors.amy.zoneId = "m6_highway_exit";
+  eng.state.survivors.phil.turnDone = true;
+  eng.state.activeLocked = false;
+  eng.state.activeSurvivorId = "josh";
+  eng.state.inspectedSurvivorId = "josh";
+  eng.state.survivors.josh.zoneId = destZoneId;
+  eng.state.survivors.josh.slots[0] = { itemId: "pistol", needsReload: false };
+  eng.spawnEnemies("walker", 1, policeCar.zoneId, { isNewSpawn: false });
+  const shotRes = eng.dispatch({ type: "ATTACK", slotIndex: 0, targetZoneId: policeCar.zoneId });
+  assert.equal(shotRes.ok, true);
+  assert.equal(eng.state.pendingDecision, null, "Ranged attack must NOT friendly-fire survivor inside vehicle");
+  assert.equal(countSurvivorWounds(eng.state.survivors.phil, gameData), 0);
+  assert.equal(eng.state.enemies.filter((e) => e.zoneId === policeCar.zoneId).length, 0, "Walker must be killed");
+
+  // DRIVE_RAM: put 1 outside survivor (Amy) in start zone and 1 walker in dest zone; rolls [6, 6] hit both!
+  eng.state.survivors.josh.turnDone = true;
+  eng.state.survivors.phil.turnDone = false;
+  eng.state.survivors.phil.resources.ap = 3;
+  eng.state.activeLocked = false;
+  eng.state.activeSurvivorId = "phil";
+  eng.state.inspectedSurvivorId = "phil";
+  eng.state.survivors.amy.zoneId = policeCar.zoneId;
+  eng.state.survivors.josh.zoneId = "m6_highway_exit"; // move Josh out of destZoneId
+  eng.spawnEnemies("walker", 1, destZoneId, { isNewSpawn: false });
+  const ramRes = eng.dispatch({ type: "DRIVE_RAM", targetZoneId: destZoneId });
+  assert.equal(ramRes.ok, true);
+  assert.equal(policeCar.zoneId, destZoneId);
+  assert.equal(eng.state.survivors.phil.zoneId, destZoneId);
+  assert.equal(countSurvivorWounds(eng.state.survivors.amy, gameData), 1, "DRIVE_RAM must hit outside survivor in start zone");
+  assert.equal(eng.state.enemies.filter((e) => e.zoneId === destZoneId).length, 0, "DRIVE_RAM must kill walker in dest zone");
+
+  // EXIT_VEHICLE
+  const exitRes = eng.dispatch({ type: "EXIT_VEHICLE" });
+  assert.equal(exitRes.ok, true);
+  assert.equal(eng.state.survivors.phil.inVehicleId, null);
+
+  // SEARCH_VEHICLE on SPORTS_CAR draws from searchDeckSubset and exhausts at searchLimit
+  eng.state.survivors.phil.zoneId = sportsCar.zoneId;
+  eng.state.survivors.phil.resources.ap = 3;
+  const spRes = eng.dispatch({ type: "SEARCH_VEHICLE", vehicleId: sportsCar.id });
+  assert.equal(spRes.ok, true);
+  assert.equal(spRes.drawnItems.length, 1);
+  assert.equal(sportsCar.searchExhausted, true, "SPORTS_CAR must exhaust after searchLimit");
+  const spBlocked = eng.dispatch({ type: "SEARCH_VEHICLE", vehicleId: sportsCar.id });
+  assert.equal(spBlocked.ok, false, "Exhausted vehicle cannot be searched again");
+
+  // LOAD_CARGO / UNLOAD_CARGO & CARGO_EXTRACTED victory
+  eng.state.survivors.phil.zoneId = policeCar.zoneId;
+  eng.state.survivors.phil.resources.ap = 5;
+  eng.state.survivors.phil.slots[2] = { itemId: "canned_food", needsReload: false };
+  const loadRes = eng.dispatch({ type: "LOAD_CARGO", vehicleId: policeCar.id, slotIndex: 2 });
+  assert.equal(loadRes.ok, true);
+  assert.equal(policeCar.cargoItems.length, 1);
+  const unloadRes = eng.dispatch({ type: "UNLOAD_CARGO", vehicleId: policeCar.id, cargoIndex: 0 });
+  assert.equal(unloadRes.ok, true);
+  assert.equal(policeCar.cargoItems.length, 0);
+
+  // Fill 6 cargo items, move policeCar to exit, put all alive survivors inside -> CARGO_EXTRACTED victory!
+  policeCar.cargoItems = ["canned_food", "canned_food", "rice", "rice", "water", "water"];
+  policeCar.zoneId = "m6_highway_exit";
+  for (const s of Object.values(eng.state.survivors)) {
+    s.zoneId = "m6_highway_exit";
+    if (s.id !== "phil") {
+      s.inVehicleId = policeCar.id;
+      policeCar.passengers.push(s.id);
+    }
+  }
+  eng.state.survivors.phil.resources.ap = 3;
+  const finalEnter = eng.dispatch({ type: "ENTER_VEHICLE", vehicleId: policeCar.id });
+  assert.equal(finalEnter.ok, true);
+  assert.equal(eng.state.phase, "VICTORY", "CARGO_EXTRACTED must trigger immediate VICTORY");
+});
+
+// 16. Expanded Victory Conditions: ANY_SURVIVOR_DANGER_LEVEL, ALL_AT_CLEARED_SPAWN, OCCUPY_AND_CLEAR_ZONE, FOOD_REQUIREMENTS_MET
+test("16. Expanded victory conditions: ANY_SURVIVOR_DANGER_LEVEL, ALL_AT_CLEARED_SPAWN, OCCUPY_AND_CLEAR_ZONE, FOOD_REQUIREMENTS_MET", () => {
+  // Mission 03: ANY_SURVIVOR_DANGER_LEVEL (RED >= 43 XP)
+  const engM3 = new CoreEngine(gameData, { seed: 30, mission: missionsById.mission_03 });
+  engM3.state.survivors.phil.xp = 42;
+  engM3.checkVictoryOrDefeat();
+  assert.equal(engM3.state.phase, "PLAYER_PHASE");
+  engM3.state.survivors.phil.xp = 43;
+  engM3.checkVictoryOrDefeat();
+  assert.equal(engM3.state.phase, "VICTORY", "Mission 03 must win when any alive survivor reaches RED");
+
+  // Mission 04: ALL_OBJECTIVES_COLLECTED + ALL_AT_CLEARED_SPAWN
+  const engM4 = new CoreEngine(gameData, { seed: 31, mission: missionsById.mission_04 });
+  for (const z of Object.values(engM4.state.zones)) z.objectives = [];
+  engM4.state.enemies = [];
+  const spawnId = Object.keys(engM4.state.zones).find((zId) => engM4.state.zones[zId].spawnPoint);
+  for (const s of Object.values(engM4.state.survivors)) s.zoneId = spawnId;
+  engM4.checkVictoryOrDefeat();
+  assert.equal(engM4.state.phase, "VICTORY", "Mission 04 must win when all survivors are at a cleared spawn point");
+
+  // Mission 08: OCCUPY_AND_CLEAR_ZONE (zone_bunker)
+  const engM8 = new CoreEngine(gameData, { seed: 32, mission: missionsById.mission_08 });
+  engM8.state.enemies = [];
+  engM8.state.survivors.phil.zoneId = "zone_bunker";
+  engM8.checkVictoryOrDefeat();
+  assert.equal(engM8.state.phase, "VICTORY", "Mission 08 must win when zone_bunker is occupied and clear");
+
+  // Mission 01: ALL_OBJECTIVES_COLLECTED + FOOD_REQUIREMENTS_MET + ALL_EXTRACTED
+  const engM1 = new CoreEngine(gameData, { seed: 33, mission: missionsById.mission_01 });
+  for (const z of Object.values(engM1.state.zones)) z.objectives = [];
+  for (const s of Object.values(engM1.state.survivors)) s.zoneId = "m1_exit_plaza";
+  engM1.checkVictoryOrDefeat();
+  assert.equal(engM1.state.phase, "PLAYER_PHASE", "Mission 01 must NOT win before required food items are held");
+  engM1.state.survivors.phil.slots[2] = { itemId: "canned_food", needsReload: false };
+  engM1.state.survivors.josh.slots[2] = { itemId: "rice", needsReload: false };
+  engM1.state.survivors.amy.slots[2] = { itemId: "water", needsReload: false };
+  engM1.checkVictoryOrDefeat();
+  assert.equal(engM1.state.phase, "VICTORY", "Mission 01 must win once food requirements + objectives + exit are met");
+});
+
+// 17. Zero-hardcoding guard in js/core/
+test("17. Zero-hardcoding guard: js/core/ contains 0 hardcoded equipment, enemy, or skill IDs", () => {
+  const coreDir = path.resolve(__dirname, "../js/core");
+  const forbidden = /\b(molotov|pistol|fire_axe|crowbar|shotgun|flintlock|gunblade|flashlight|hockey_mask|walker|fatty|runner|abomination_boss|SLIPPERY|SNIPER)\b/;
+  for (const file of fs.readdirSync(coreDir)) {
+    if (!file.endsWith(".js")) continue;
+    const content = fs.readFileSync(path.join(coreDir, file), "utf8");
+    const match = content.match(forbidden);
+    assert.equal(match, null, `Forbidden hardcoded ID found in js/core/${file}: ${match?.[0]}`);
+  }
+});
+
 console.log(`\n🎉 All ${passed} test suites completed!`);
+

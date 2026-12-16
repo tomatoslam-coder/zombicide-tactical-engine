@@ -83,6 +83,21 @@ body {
   border-color: var(--blue);
 }
 
+.escaped-pill {
+  border-color: var(--danger);
+  background: rgba(239, 68, 68, 0.16);
+  color: #fecaca;
+}
+
+.escaped-pill strong {
+  color: #fca5a5;
+}
+
+.mission-select {
+  border-color: rgba(245, 158, 11, 0.5);
+  max-width: 240px;
+}
+
 .workspace {
   display: grid;
   grid-template-columns: minmax(620px, 1fr) 410px;
@@ -101,6 +116,45 @@ body {
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+.mission-briefing {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--gold);
+  border-radius: 8px;
+  padding: 7px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 12px;
+}
+
+.briefing-title {
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.briefing-badge {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: rgba(245, 158, 11, 0.16);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  color: #fde68a;
+  margin-left: 6px;
+}
+
+.briefing-goal {
+  color: var(--text-muted);
+}
+
+.briefing-goal strong {
+  color: #bae6fd;
 }
 
 .mode-banner {
@@ -406,6 +460,16 @@ body {
 
 .btn-success {
   background: #16a34a;
+}
+
+.btn-vehicle {
+  background: #7c3aed;
+}
+
+.btn-locked {
+  background: #1e293b;
+  border: 1px dashed #64748b;
+  color: #cbd5e1;
 }
 
 .btn-sm {

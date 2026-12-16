@@ -9,7 +9,7 @@
  * ZERO hardcoded equipment, enemy, or skill IDs.
  */
 
-import { getZoneDistance, hasLineOfSight } from "./ai_pathfinding.js";
+import { getOpenNeighbors, getZoneDistance, hasLineOfSight } from "./ai_pathfinding.js";
 import { consumeActionCost, getEffectsByType, getEnemiesInZone } from "./topology.js";
 
 const ATTACK_CATEGORIES = new Set(["MELEE", "RANGED", "DUAL_MODE_WEAPON", "CONSUMABLE_WEAPON"]);
@@ -258,6 +258,13 @@ export function checkSurvivorDeath(state, gameData, survivor, callbacks) {
     survivor.alive = false;
     survivor.resources.ap = 0;
     survivor.slots = survivor.slots.map(() => null);
+    if (survivor.inVehicleId && Array.isArray(state.vehicles)) {
+      const veh = state.vehicles.find((v) => v.id === survivor.inVehicleId);
+      if (veh && Array.isArray(veh.passengers)) {
+        veh.passengers = veh.passengers.filter((id) => id !== survivor.id);
+      }
+      survivor.inVehicleId = null;
+    }
     callbacks.log(`💀 ${survivor.name} 累計傷害達 ${totalWounds}/${survivor.maxWounds}，已陣亡並移除所有物品！`);
     return true;
   }
@@ -448,10 +455,10 @@ export function continueHitResolution(state, gameData, combatCtx, callbacks, cho
   let nextChosenId = chosenEnemyInstanceId;
 
   while (combatCtx.remainingHits > 0) {
-    // Step 1: Ranged friendly fire priority (other alive survivors in target zone)
+    // Step 1: Ranged friendly fire priority (other alive survivors outside vehicles in target zone)
     if (enforcePriority && profile.friendlyFire === "PRIORITY_FIRST") {
       const otherSurvivors = Object.values(state.survivors).filter(
-        (s) => s.alive && s.zoneId === targetZoneId && s.id !== combatCtx.attackerId
+        (s) => s.alive && s.zoneId === targetZoneId && s.id !== combatCtx.attackerId && !s.inVehicleId
       );
       if (otherSurvivors.length > 0) {
         combatCtx.remainingHits -= 1;
@@ -540,3 +547,106 @@ export function continueHitResolution(state, gameData, combatCtx, callbacks, cho
 
   return { ok: true, resolved: true };
 }
+
+/**
+ * Vehicle DRIVE_RAM action (1 AP):
+ * - Moves vehicle + all passengers to an open adjacent targetZoneId.
+ * - Rolls 1 die (4+ hit, damage 1) per non-passenger entity in both start & destination zones,
+ *   applying hits in official ranged target priority order:
+ *   1. Other alive survivors outside vehicles in that zone
+ *   2. Enemies sorted by targetPriority ascending
+ */
+export function resolveVehicleDriveRam(state, gameData, survivor, targetZoneId, callbacks) {
+  if (!survivor.inVehicleId) {
+    return { ok: false, reason: "生還者必須先上車才能駕車移動" };
+  }
+  const vehicle = (state.vehicles || []).find((v) => v.id === survivor.inVehicleId);
+  if (!vehicle) {
+    return { ok: false, reason: "找不到所在載具" };
+  }
+  if (gameData.scenario?.allowDriving === false || vehicle.drivable === false) {
+    return { ok: false, reason: "此任務或載具禁止駕駛移動" };
+  }
+  const targetZone = state.zones[targetZoneId];
+  if (!targetZone || targetZone.status !== "ACTIVE") {
+    return { ok: false, reason: "目標區域無效或不可通行" };
+  }
+  if (targetZone.tags?.includes("NO_VEHICLE")) {
+    return { ok: false, reason: "該區域禁止載具駛入" };
+  }
+  const isOpenNeighbor = getOpenNeighbors(state, vehicle.zoneId).some(
+    (n) => n.neighborId === targetZoneId
+  );
+  if (!isOpenNeighbor) {
+    return { ok: false, reason: `【${targetZone.name}】不是相鄰且暢通的區域，無法駕車駛入` };
+  }
+
+  const apCost = gameData.rules?.defaultDriveApCost ?? 1;
+  const costRes = consumeActionCost(survivor, gameData, "DRIVE_RAM", apCost);
+  if (!costRes.ok) return costRes;
+
+  const startZoneId = vehicle.zoneId;
+  const startZone = state.zones[startZoneId];
+  vehicle.zoneId = targetZoneId;
+  for (const pId of vehicle.passengers || []) {
+    const pSurv = state.survivors[pId];
+    if (pSurv && pSurv.alive) {
+      pSurv.zoneId = targetZoneId;
+    }
+  }
+
+  callbacks.log(
+    `🚗 ${survivor.name} 駕駛【${vehicle.name}】從【${startZone?.name || startZoneId}】衝向【${targetZone.name}】！`
+  );
+
+  const ramZones = [startZoneId, targetZoneId];
+  const ramResults = [];
+
+  for (const zId of ramZones) {
+    const nonPassengerSurvivors = Object.values(state.survivors).filter(
+      (s) => s.alive && s.zoneId === zId && !s.inVehicleId
+    );
+    const enemies = getEnemiesInZone(state, zId);
+    const totalEntities = nonPassengerSurvivors.length + enemies.length;
+    if (totalEntities === 0) continue;
+
+    const rolls = [];
+    for (let i = 0; i < totalEntities; i++) {
+      rolls.push(callbacks.rollDie());
+    }
+    let hits = rolls.filter((r) => r >= 4).length;
+    callbacks.log(
+      `💥 載具撞擊【${state.zones[zId]?.name || zId}】（目標 ${totalEntities}）：擲骰 [${rolls.join(", ")}]（4+）→ ${hits} 命中（威力 1）！`
+    );
+    ramResults.push({ zoneId: zId, rolls, hits });
+
+    while (hits > 0) {
+      const aliveOutside = Object.values(state.survivors).filter(
+        (s) => s.alive && s.zoneId === zId && !s.inVehicleId
+      );
+      if (aliveOutside.length > 0) {
+        hits -= 1;
+        callbacks.log(`🚗 撞擊優先波及車外生還者 ${aliveOutside[0].name}！`);
+        applySingleWound(state, gameData, aliveOutside[0].id, {}, callbacks);
+        continue;
+      }
+
+      const currEnemies = getEnemiesInZone(state, zId);
+      if (currEnemies.length === 0) break;
+
+      let minPrio = Infinity;
+      for (const e of currEnemies) {
+        const p = gameData.enemies[e.enemyId]?.targetPriority ?? 99;
+        if (p < minPrio) minPrio = p;
+      }
+      const targetEnemy = currEnemies.find(
+        (e) => (gameData.enemies[e.enemyId]?.targetPriority ?? 99) === minPrio
+      );
+      hits -= 1;
+      applyDamageToEnemy(state, gameData, survivor, targetEnemy, 1, callbacks);
+    }
+  }
+
+  return { ok: true, startZoneId, targetZoneId, ramResults };
+}
+

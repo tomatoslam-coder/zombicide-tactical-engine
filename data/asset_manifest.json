@@ -1,0 +1,42 @@
+{
+  "version": "1.0.0",
+  "basePath": "assets/board",
+  "tiles": {
+    "1B": "assets/board/tile_1b.jpg",
+    "3B": "assets/board/tile_3b.jpg",
+    "3C": "assets/board/tile_3c.jpg",
+    "1C": "assets/board/tile_1c.jpg",
+    "6B": "assets/board/tile_6b.jpg",
+    "2B": "assets/board/tile_2b.jpg",
+    "6C": "assets/board/tile_6c.jpg",
+    "2C": "assets/board/tile_2c.jpg",
+    "4B": "assets/board/tile_4b.jpg",
+    "5B": "assets/board/tile_5b.jpg",
+    "4C": "assets/board/tile_4c.jpg",
+    "5F": "assets/board/tile_5f.jpg",
+    "5D": "assets/board/tile_5d.jpg",
+    "4D": "assets/board/tile_4d.jpg",
+    "4E": "assets/board/tile_4e.jpg",
+    "5E": "assets/board/tile_5e.jpg",
+    "7B": "assets/board/tile_7b.jpg",
+    "5C": "assets/board/tile_5c.jpg"
+  },
+  "tokens": {
+    "door_closed_red": "assets/board/closed door token red.jpg",
+    "door_closed_blue": "assets/board/closed door token blue.jpg",
+    "door_closed_green": "assets/board/closed door token Green.jpg",
+    "door_open_red": "assets/board/open door token Red.jpg",
+    "door_open_blue": "assets/board/open door token blue.JPG",
+    "door_open_green": "assets/board/open door token green.JPG",
+    "objective_red": "assets/board/objective token red.JPG",
+    "objective_blue": "assets/board/objective token blue.jpg",
+    "objective_green": "assets/board/objective token green.JPG",
+    "noise": "assets/board/Noise Token.png",
+    "police_car": "assets/board/police car token.jpg",
+    "sports_car": "assets/board/pimp mobile token.jpg",
+    "spawn_blue": "assets/board/spawn token blue.jpg",
+    "start": "assets/board/start token.jpg",
+    "exit": "assets/board/exit token.jpg",
+    "guillotine": "assets/board/guillotine.png"
+  }
+}

@@ -148,6 +148,9 @@ export function getMaxMoveSteps(survivor, gameData) {
 }
 
 export function resolveMove(state, gameData, survivor, targetZoneId, logFn) {
+  if (survivor.inVehicleId) {
+    return { ok: false, reason: "生還者目前位於載具內，請先下車或使用駕車移動" };
+  }
   const fromZoneId = survivor.zoneId;
   if (fromZoneId === targetZoneId) {
     return { ok: false, reason: "已在目標區域內" };
@@ -189,6 +192,9 @@ export function findDoorOpenerInHands(survivor, gameData) {
 }
 
 export function resolveOpenDoor(state, gameData, survivor, linkIndex, callbacks) {
+  if (survivor.inVehicleId) {
+    return { ok: false, reason: "請先下車再開啟門禁" };
+  }
   const link = state.links[linkIndex];
   if (!link) return { ok: false, reason: "無效的門禁連線" };
   if (link.from !== survivor.zoneId && link.to !== survivor.zoneId) {
@@ -196,6 +202,12 @@ export function resolveOpenDoor(state, gameData, survivor, linkIndex, callbacks)
   }
   if (link.isOpen) return { ok: false, reason: "此門已經開啟" };
   if (link.type !== "DOOR") return { ok: false, reason: "此連線非普通門禁" };
+  if (link.lockColor && !link.colorUnlocked) {
+    return {
+      ok: false,
+      reason: `此門受【${link.lockColor}】色安全鎖封鎖，需先啟動對應顏色目標物解鎖`,
+    };
+  }
 
   const opener = findDoorOpenerInHands(survivor, gameData);
   if (!opener) {
@@ -205,6 +217,28 @@ export function resolveOpenDoor(state, gameData, survivor, linkIndex, callbacks)
   const apCost = gameData.rules?.defaultOpenDoorApCost ?? 1;
   const costRes = consumeActionCost(survivor, gameData, "OPEN_DOOR", apCost);
   if (!costRes.ok) return costRes;
+
+  const triggerBuildingSpawnIfFirst = (doorLink, preferredOtherZone) => {
+    if (doorLink.hasBeenOpened) return;
+    doorLink.hasBeenOpened = true;
+    const candidateBldgs = [];
+    if (doorLink.targetBuildingId) candidateBldgs.push(doorLink.targetBuildingId);
+    if (preferredOtherZone?.buildingId) candidateBldgs.push(preferredOtherZone.buildingId);
+    const fromBldg = state.zones[doorLink.from]?.buildingId;
+    const toBldg = state.zones[doorLink.to]?.buildingId;
+    if (fromBldg) candidateBldgs.push(fromBldg);
+    if (toBldg) candidateBldgs.push(toBldg);
+
+    const seen = new Set();
+    for (const bldgId of candidateBldgs) {
+      if (seen.has(bldgId)) continue;
+      seen.add(bldgId);
+      if (!state.openedBuildings[bldgId]) {
+        state.openedBuildings[bldgId] = true;
+        callbacks.onBuildingFirstOpened(bldgId);
+      }
+    }
+  };
 
   link.isOpen = true;
   const noise = opener.eq.openDoorNoise ?? 0;
@@ -219,13 +253,20 @@ export function resolveOpenDoor(state, gameData, survivor, linkIndex, callbacks)
     `${survivor.name} 使用【${opener.eq.name}】打開通往【${otherZone.name}】的大門（產生 ${noise} 噪音）。`
   );
 
-  // First-open building spawn trigger
-  if (!link.hasBeenOpened) {
-    link.hasBeenOpened = true;
-    const bldgId = link.targetBuildingId || otherZone.buildingId;
-    if (bldgId && !state.openedBuildings[bldgId]) {
-      state.openedBuildings[bldgId] = true;
-      callbacks.onBuildingFirstOpened(bldgId);
+  // First-open building spawn trigger for primary door
+  triggerBuildingSpawnIfFirst(link, otherZone);
+
+  // Linked sensor doors: opening one opens all others in the same linkedDoorGroupId
+  if (link.linkedDoorGroupId) {
+    const linkedDoors = state.links.filter(
+      (l) => l !== link && l.linkedDoorGroupId === link.linkedDoorGroupId && !l.isOpen
+    );
+    for (const otherLink of linkedDoors) {
+      otherLink.isOpen = true;
+      const zA = state.zones[otherLink.from]?.name || otherLink.from;
+      const zB = state.zones[otherLink.to]?.name || otherLink.to;
+      callbacks.log(`🔗 連動感應門【${link.linkedDoorGroupId}】同步開啟：【${zA}】⇄【${zB}】！`);
+      triggerBuildingSpawnIfFirst(otherLink, null);
     }
   }
 
@@ -327,6 +368,9 @@ export function resolveSearch(state, gameData, survivor, callbacks) {
 }
 
 export function resolvePickupObjective(state, gameData, survivor, objectiveId, callbacks) {
+  if (survivor.inVehicleId) {
+    return { ok: false, reason: "請先下車再拾取或啟動目標物" };
+  }
   const zone = state.zones[survivor.zoneId];
   const idx = zone.objectives.findIndex((o) => o.id === objectiveId);
   if (idx === -1) {
@@ -351,6 +395,45 @@ export function resolvePickupObjective(state, gameData, survivor, objectiveId, c
     const rewardEq = gameData.equipments?.[obj.hiddenRewardItemId];
     callbacks.log(`🎁 目標物下方發現隱藏獎勵：【${rewardEq?.name || obj.hiddenRewardItemId}】！`);
     callbacks.giveItemToSurvivor(survivor.id, obj.hiddenRewardItemId);
+  }
+
+  if (obj.onActivateEffect === "HEAL_1_WOUND") {
+    const woundId = gameData.rules?.woundItemId || "WOUND";
+    const wIdx = survivor.slots.findIndex((s) => s && s.itemId === woundId);
+    if (wIdx !== -1) {
+      survivor.slots[wIdx] = null;
+      callbacks.log(`💊 目標效果觸發：${survivor.name} 治療 1 點傷害（移除 1 張傷害卡）！`);
+    } else if ((survivor.overflowWounds || 0) > 0) {
+      survivor.overflowWounds -= 1;
+      callbacks.log(`💊 目標效果觸發：${survivor.name} 治療 1 點傷害！`);
+    } else {
+      callbacks.log(`💊 目標效果觸發（治療 1 傷），但 ${survivor.name} 目前無傷害。`);
+    }
+  } else if (obj.onActivateEffect === "RECRUIT_RANDOM_SURVIVOR") {
+    if (callbacks.recruitRandomSurvivor) {
+      callbacks.recruitRandomSurvivor(survivor.zoneId);
+    }
+  }
+
+  if (obj.unlocksColor) {
+    let unlockedDoors = 0;
+    for (const link of state.links) {
+      if (link.lockColor === obj.unlocksColor && !link.colorUnlocked) {
+        link.colorUnlocked = true;
+        link.unlocked = true;
+        unlockedDoors++;
+      }
+    }
+    let activatedSpawns = 0;
+    for (const z of Object.values(state.zones)) {
+      if (z.spawnPointColor === obj.unlocksColor && z.spawnActive === false) {
+        z.spawnActive = true;
+        activatedSpawns++;
+      }
+    }
+    callbacks.log(
+      `🔑 啟動【${obj.unlocksColor}】色目標解鎖：解除 ${unlockedDoors} 道安全鎖門禁，並啟用 ${activatedSpawns} 個對應刷怪點！`
+    );
   }
 
   return { ok: true, objective: obj };
@@ -489,3 +572,205 @@ export function resolveTurnEndEnvironmentHooks(state, gameData, callbacks) {
     }
   }
 }
+
+export function resolveDestroySpawnPoint(state, gameData, survivor, logFn) {
+  if (survivor.inVehicleId) {
+    return { ok: false, reason: "請先下車再摧毀刷怪點" };
+  }
+  const zone = state.zones[survivor.zoneId];
+  if (!zone || !zone.spawnPoint || !zone.destructible) {
+    return { ok: false, reason: "此區域沒有可摧毀的刷怪點" };
+  }
+  if (getEnemiesInZone(state, survivor.zoneId).length > 0) {
+    return { ok: false, reason: "同格有喪屍阻擋，無法摧毀刷怪點" };
+  }
+
+  const apCost = gameData.rules?.defaultDestroySpawnApCost ?? 1;
+  const costRes = consumeActionCost(survivor, gameData, "DESTROY_SPAWN_POINT", apCost);
+  if (!costRes.ok) return costRes;
+
+  zone.spawnPoint = false;
+  zone.spawnDestroyed = true;
+  logFn(`💥 ${survivor.name} 摧毀了【${zone.name}】的刷怪點！`);
+  return { ok: true, zoneId: zone.id };
+}
+
+export function findVehicleInZone(state, zoneId, vehicleId = null) {
+  const vehicles = state.vehicles || [];
+  if (vehicleId) {
+    return vehicles.find((v) => v.id === vehicleId && v.zoneId === zoneId) || null;
+  }
+  return vehicles.find((v) => v.zoneId === zoneId) || null;
+}
+
+export function resolveEnterVehicle(state, gameData, survivor, vehicleId, logFn) {
+  if (survivor.inVehicleId) {
+    return { ok: false, reason: "生還者已在載具內" };
+  }
+  const vehicle = findVehicleInZone(state, survivor.zoneId, vehicleId);
+  if (!vehicle) {
+    return { ok: false, reason: "同格內找不到可進入的載具" };
+  }
+  if (
+    typeof vehicle.passengerCapacity === "number" &&
+    vehicle.passengers.length >= vehicle.passengerCapacity
+  ) {
+    return { ok: false, reason: `【${vehicle.name}】已達載客上限（${vehicle.passengerCapacity}）` };
+  }
+
+  const apCost = gameData.rules?.defaultVehicleApCost ?? 1;
+  const costRes = consumeActionCost(survivor, gameData, "ENTER_VEHICLE", apCost);
+  if (!costRes.ok) return costRes;
+
+  if (!vehicle.passengers.includes(survivor.id)) {
+    vehicle.passengers.push(survivor.id);
+  }
+  survivor.inVehicleId = vehicle.id;
+  logFn(`🚘 ${survivor.name} 進入了【${vehicle.name}】。`);
+  return { ok: true, vehicleId: vehicle.id };
+}
+
+export function resolveExitVehicle(state, gameData, survivor, logFn) {
+  if (!survivor.inVehicleId) {
+    return { ok: false, reason: "生還者目前不在載具內" };
+  }
+  const vehicle = (state.vehicles || []).find((v) => v.id === survivor.inVehicleId);
+  const apCost = gameData.rules?.defaultVehicleApCost ?? 1;
+  const costRes = consumeActionCost(survivor, gameData, "EXIT_VEHICLE", apCost);
+  if (!costRes.ok) return costRes;
+
+  if (vehicle && Array.isArray(vehicle.passengers)) {
+    vehicle.passengers = vehicle.passengers.filter((id) => id !== survivor.id);
+  }
+  const vName = vehicle?.name || survivor.inVehicleId;
+  survivor.inVehicleId = null;
+  logFn(`🚶 ${survivor.name} 離開了【${vName}】。`);
+  return { ok: true };
+}
+
+export function resolveSearchVehicle(state, gameData, survivor, vehicleId, callbacks) {
+  const vehicle = findVehicleInZone(state, survivor.zoneId, vehicleId);
+  if (!vehicle) {
+    return { ok: false, reason: "同格內找不到可搜刮的載具" };
+  }
+  if (getEnemiesInZone(state, survivor.zoneId).length > 0) {
+    return { ok: false, reason: "同格有喪屍存在，無法搜刮載具" };
+  }
+  if (vehicle.searchExhausted) {
+    return { ok: false, reason: `【${vehicle.name}】已搜刮完畢或鎖死，無法再搜刮` };
+  }
+
+  const apCost = gameData.rules?.defaultSearchApCost ?? 1;
+  const costRes = consumeActionCost(survivor, gameData, "SEARCH_VEHICLE", apCost);
+  if (!costRes.ok) return costRes;
+
+  const drawnItems = [];
+  let ambushed = false;
+
+  if (Array.isArray(vehicle.searchDeckSubset) && vehicle.searchDeckSubset.length > 0) {
+    const randVal = callbacks.random ? callbacks.random() : Math.random();
+    const pickIdx = Math.floor(randVal * vehicle.searchDeckSubset.length);
+    const [pickedItemId] = vehicle.searchDeckSubset.splice(pickIdx, 1);
+    vehicle.searchesUsed = (vehicle.searchesUsed || 0) + 1;
+    const limit = vehicle.searchLimit || 1;
+    if (vehicle.searchesUsed >= limit || vehicle.searchDeckSubset.length === 0) {
+      vehicle.searchExhausted = true;
+    }
+    drawnItems.push(pickedItemId);
+    const eq = gameData.equipments?.[pickedItemId];
+    callbacks.log(
+      `🏎️ ${survivor.name} 搜刮【${vehicle.name}】獲得稀有裝備【${eq?.name || pickedItemId}】！`
+    );
+  } else {
+    let safety = 100;
+    while (safety-- > 0) {
+      const card = callbacks.drawSearchCard();
+      if (!card) break;
+      if (card.type === "AMBUSH") {
+        ambushed = true;
+        vehicle.searchExhausted = true;
+        callbacks.spawnAmbushEnemy(survivor.zoneId, card.enemyId, card.count || 1);
+        callbacks.log(`🚨 ${survivor.name} 搜刮【${vehicle.name}】時觸發突襲！該載具已永久鎖死。`);
+        break;
+      }
+      if (card.type === "ITEM") {
+        const eq = gameData.equipments?.[card.itemId];
+        if (eq && WEAPON_CATEGORIES.has(eq.category)) {
+          drawnItems.push(card.itemId);
+          callbacks.log(`🚓 ${survivor.name} 在【${vehicle.name}】中搜出武器【${eq.name}】！`);
+          break;
+        }
+        callbacks.discardSearchCard(card);
+      }
+    }
+  }
+
+  for (const itemId of drawnItems) {
+    callbacks.giveItemToSurvivor(survivor.id, itemId);
+  }
+
+  return { ok: true, drawnItems, ambushed, vehicleId: vehicle.id };
+}
+
+export function resolveLoadCargo(state, gameData, survivor, vehicleId, slotIndex, logFn) {
+  const vehicle = findVehicleInZone(state, survivor.zoneId, vehicleId);
+  if (!vehicle) {
+    return { ok: false, reason: "同格內找不到可裝載物資的載具" };
+  }
+  const cap = vehicle.cargoCapacity ?? 0;
+  if (cap <= 0) {
+    return { ok: false, reason: `【${vehicle.name}】沒有車廂裝載空間` };
+  }
+  if (!Array.isArray(vehicle.cargoItems)) {
+    vehicle.cargoItems = [];
+  }
+  if (vehicle.cargoItems.length >= cap) {
+    return { ok: false, reason: `【${vehicle.name}】車廂已滿（${vehicle.cargoItems.length}/${cap}）` };
+  }
+  const entry = survivor.slots[slotIndex];
+  if (!entry) {
+    return { ok: false, reason: "指定槽位沒有物品" };
+  }
+  const eq = gameData.equipments?.[entry.itemId];
+  if (Array.isArray(vehicle.cargoTags) && vehicle.cargoTags.length > 0) {
+    const matchesTag =
+      (Array.isArray(eq?.tags) && eq.tags.some((t) => vehicle.cargoTags.includes(t))) ||
+      vehicle.cargoTags.includes(entry.itemId);
+    if (!matchesTag) {
+      return { ok: false, reason: `【${eq?.name || entry.itemId}】不符合此載具可裝載的物資類型` };
+    }
+  }
+
+  const apCost = gameData.rules?.defaultVehicleApCost ?? 1;
+  const costRes = consumeActionCost(survivor, gameData, "LOAD_CARGO", apCost);
+  if (!costRes.ok) return costRes;
+
+  vehicle.cargoItems.push(entry.itemId);
+  survivor.slots[slotIndex] = null;
+  logFn(
+    `📦 ${survivor.name} 將【${eq?.name || entry.itemId}】裝入【${vehicle.name}】車廂（${vehicle.cargoItems.length}/${cap}）。`
+  );
+  return { ok: true, vehicleId: vehicle.id, itemId: entry.itemId };
+}
+
+export function resolveUnloadCargo(state, gameData, survivor, vehicleId, cargoIndex, callbacks) {
+  const vehicle = findVehicleInZone(state, survivor.zoneId, vehicleId);
+  if (!vehicle) {
+    return { ok: false, reason: "同格內找不到載具" };
+  }
+  const idx = cargoIndex ?? 0;
+  if (!Array.isArray(vehicle.cargoItems) || idx < 0 || idx >= vehicle.cargoItems.length) {
+    return { ok: false, reason: "載具車廂中沒有指定的物資" };
+  }
+
+  const apCost = gameData.rules?.defaultVehicleApCost ?? 1;
+  const costRes = consumeActionCost(survivor, gameData, "UNLOAD_CARGO", apCost);
+  if (!costRes.ok) return costRes;
+
+  const [itemId] = vehicle.cargoItems.splice(idx, 1);
+  const eq = gameData.equipments?.[itemId];
+  callbacks.log(`📤 ${survivor.name} 從【${vehicle.name}】車廂卸下【${eq?.name || itemId}】。`);
+  callbacks.giveItemToSurvivor(survivor.id, itemId);
+  return { ok: true, vehicleId: vehicle.id, itemId };
+}
+

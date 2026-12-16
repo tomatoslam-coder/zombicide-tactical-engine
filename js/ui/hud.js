@@ -1,6 +1,7 @@
 /**
  * js/ui/hud.js
- * Dual-pointer HUD controller, event dispatcher, pendingDecision modals, and QA debug toolbar.
+ * Dual-pointer HUD controller, mission selector, visual mode toggle, event dispatcher,
+ * pendingDecision modals, and QA debug toolbar.
  * Strictly delegates all rule calculations to CoreEngine.
  */
 
@@ -19,15 +20,45 @@ import { TacticalRenderer } from "./renderer.js";
 
 let engine = null;
 let renderer = null;
+let baseGameData = null;
 let gameData = null;
-let interactionMode = null; // null | { type: "MOVE" } | { type: "ATTACK", slotIndex, modeId } | { type: "SWAP", fromSlot }
+let assetManifest = null;
+let missionsList = [];
+let currentMissionId = "sandbox";
+let currentVisualMode = "ASSETS";
+let interactionMode = null; // null | { type: "MOVE" } | { type: "DRIVE_RAM", vehicleId } | { type: "ATTACK", slotIndex, modeId } | { type: "SWAP", fromSlot }
+
+const LOCK_COLOR_LABELS = {
+  BLUE: "藍色",
+  GREEN: "綠色",
+  RED: "紅色",
+};
+
+const VICTORY_CONDITION_LABELS = {
+  OBJECTIVES_COLLECTED: "收集所有目標",
+  ALL_OBJECTIVES_COLLECTED: "收集所有目標",
+  ALL_OBJECTIVES_ACTIVATED: "啟動所有目標",
+  ALL_EXTRACTED: "全員抵達撤離點",
+  BOSS_DEFEATED: "擊敗最終 BOSS",
+  ANY_SURVIVOR_DANGER_LEVEL: "任一生還者達到指定警戒等級",
+  ALL_AT_CLEARED_SPAWN: "全員集合於已清空的刷怪點",
+  ALL_SPAWN_POINTS_DESTROYED: "摧毀所有刷怪點",
+  OCCUPY_AND_CLEAR_ZONE: "佔領並清空目標區域",
+  FOOD_REQUIREMENTS_MET: "集齊指定食物物資",
+  CARGO_EXTRACTED: "載具裝載指定物資並全員乘車撤離",
+};
 
 const el = {
+  missionSelector: document.getElementById("mission-selector"),
+  btnVisualMode: document.getElementById("btn-visual-mode"),
+  missionBriefing: document.getElementById("mission-briefing"),
   turn: document.getElementById("hud-turn"),
   phase: document.getElementById("hud-phase"),
   danger: document.getElementById("hud-danger"),
   dangerPill: document.getElementById("hud-danger-pill"),
   objectives: document.getElementById("hud-objectives"),
+  escapedPill: document.getElementById("hud-escaped-pill"),
+  escaped: document.getElementById("hud-escaped"),
   searchDeck: document.getElementById("hud-search-deck"),
   spawnDeck: document.getElementById("hud-spawn-deck"),
   canvas: document.getElementById("tactical-canvas"),
@@ -54,16 +85,110 @@ const el = {
   qaAddXp: document.getElementById("qa-add-xp"),
 };
 
+function getVehiclesArray(st) {
+  if (!st?.vehicles) return [];
+  return Array.isArray(st.vehicles) ? st.vehicles : Object.values(st.vehicles);
+}
+
+function normalizeMissionsData(raw) {
+  if (!raw) return [];
+  if (Array.isArray(raw)) return raw;
+  if (Array.isArray(raw.missions)) return raw.missions;
+  return Object.values(raw).filter((m) => m && typeof m === "object" && m.id);
+}
+
+async function fetchJsonOptional(url) {
+  try {
+    const resp = await fetch(url);
+    if (!resp.ok) return null;
+    return await resp.json();
+  } catch {
+    return null;
+  }
+}
+
 async function bootstrap(packUrl = "data/modern_zombie_pack.json") {
-  const resp = await fetch(packUrl);
-  gameData = await resp.json();
-  engine = new CoreEngine(gameData);
-  renderer = new TacticalRenderer(el.canvas, gameData);
+  const [packResp, manifestJson, missionsJson] = await Promise.all([
+    fetch(packUrl),
+    fetchJsonOptional("data/asset_manifest.json"),
+    fetchJsonOptional("data/missions_01_10.json"),
+  ]);
+
+  baseGameData = await packResp.json();
+  assetManifest = manifestJson;
+  missionsList = normalizeMissionsData(missionsJson).sort(
+    (a, b) => (a.number || 0) - (b.number || 0)
+  );
+
+  populateMissionSelector();
+  startMission(currentMissionId);
+}
+
+function populateMissionSelector() {
+  if (!el.missionSelector) return;
+  el.missionSelector.innerHTML = "";
+
+  const sandboxOpt = document.createElement("option");
+  sandboxOpt.value = "sandbox";
+  sandboxOpt.textContent = "Spec 01 基準沙盒";
+  el.missionSelector.appendChild(sandboxOpt);
+
+  for (const m of missionsList) {
+    const opt = document.createElement("option");
+    opt.value = m.id;
+    const numStr = String(m.number ?? "").padStart(2, "0");
+    opt.textContent = m.title.startsWith("任務") ? m.title : `任務 ${numStr}：${m.title}`;
+    el.missionSelector.appendChild(opt);
+  }
+
+  if (
+    currentMissionId !== "sandbox" &&
+    !missionsList.some((m) => m.id === currentMissionId)
+  ) {
+    currentMissionId = "sandbox";
+  }
+  el.missionSelector.value = currentMissionId;
+}
+
+function startMission(missionId = "sandbox") {
+  currentMissionId = missionId || "sandbox";
+  const missionDef =
+    currentMissionId === "sandbox"
+      ? null
+      : missionsList.find((m) => m.id === currentMissionId) || null;
+
+  if (missionDef) {
+    if (typeof CoreEngine.applyMission === "function") {
+      gameData = CoreEngine.applyMission(baseGameData, missionDef);
+      engine = new CoreEngine(gameData);
+    } else {
+      gameData = baseGameData;
+      engine = new CoreEngine(baseGameData, { mission: missionDef });
+    }
+  } else {
+    gameData = baseGameData;
+    engine = new CoreEngine(gameData);
+  }
+
+  renderer = new TacticalRenderer(el.canvas, gameData, assetManifest, {
+    visualMode: currentVisualMode,
+    onAssetLoad: () => {
+      if (engine) renderAll();
+    },
+  });
+  currentVisualMode = renderer.visualMode;
+  updateVisualModeButton();
   interactionMode = null;
 
   populateQaControls();
   engine.subscribe(renderAll);
   renderAll();
+}
+
+function updateVisualModeButton() {
+  if (!el.btnVisualMode) return;
+  el.btnVisualMode.textContent =
+    currentVisualMode === "ASSETS" ? "🎨 實物素材" : "⬜ 白盒模式";
 }
 
 function populateQaControls() {
@@ -88,7 +213,7 @@ function getHighlightZones() {
   const active = st.survivors[st.activeSurvivorId];
   if (!active || !active.alive || !interactionMode) return [];
 
-  if (interactionMode.type === "MOVE") {
+  if (interactionMode.type === "MOVE" || interactionMode.type === "DRIVE_RAM") {
     return getOpenNeighbors(st, active.zoneId).map((n) => n.neighborId);
   }
   if (interactionMode.type === "ATTACK") {
@@ -103,9 +228,71 @@ function getHighlightZones() {
   return [];
 }
 
+function formatVictorySummary(scenario) {
+  if (!scenario) return "收集所有目標並全員撤離";
+  const conds = scenario.victoryConditions || [];
+  if (conds.length === 0) return "達成任務目標";
+  return conds
+    .map((c) => {
+      if (c === "ANY_SURVIVOR_DANGER_LEVEL" && scenario.requiredDangerLevel) {
+        return `任一生還者達 ${scenario.requiredDangerLevel} 警戒`;
+      }
+      if (c === "CARGO_EXTRACTED" && scenario.requiredCargoCount) {
+        return `載具運出 ${scenario.requiredCargoCount} 件物資且全員上車撤離`;
+      }
+      if (c === "OCCUPY_AND_CLEAR_ZONE" && scenario.targetZoneId) {
+        const zName = engine?.state?.zones?.[scenario.targetZoneId]?.name || scenario.targetZoneId;
+        return `佔領並清空【${zName}】`;
+      }
+      return VICTORY_CONDITION_LABELS[c] || c;
+    })
+    .join(" ＋ ");
+}
+
+function renderMissionBriefing() {
+  if (!el.missionBriefing) return;
+  const st = engine.state;
+  const missionDef =
+    currentMissionId === "sandbox"
+      ? null
+      : missionsList.find((m) => m.id === currentMissionId) || null;
+  const scenario = st.scenario || gameData.scenario || {};
+
+  const title = missionDef
+    ? missionDef.title.startsWith("任務")
+      ? missionDef.title
+      : `任務 ${String(missionDef.number).padStart(2, "0")}：${missionDef.title}`
+    : scenario.title || "Spec 01 基準沙盒";
+  const difficulty = missionDef?.difficulty ? `難度：${missionDef.difficulty}` : "基準驗證模式";
+  const players = missionDef?.recommendedPlayers
+    ? missionDef.recommendedPlayers.includes("玩家") || missionDef.recommendedPlayers.includes("人")
+      ? `建議 ${missionDef.recommendedPlayers}`
+      : `建議 ${missionDef.recommendedPlayers} 人`
+    : "";
+  const extras = [];
+  if (scenario.allowDriving === false) extras.push("🚫 禁止駕車");
+  if (scenario.maxEscapedZombies != null) {
+    extras.push(`⚠ 逃離上限 ${st.escapedZombies ?? 0}/${scenario.maxEscapedZombies}`);
+  }
+  if (scenario.requiredFoodItems?.length) {
+    extras.push(`🥫 需物資 ${scenario.requiredFoodItems.length} 種`);
+  }
+
+  el.missionBriefing.innerHTML = `
+    <div>
+      <span class="briefing-title">${title}</span>
+      <span class="briefing-badge">${difficulty}</span>
+      ${players ? `<span class="briefing-badge">${players}</span>` : ""}
+      ${extras.map((t) => `<span class="briefing-badge">${t}</span>`).join("")}
+    </div>
+    <div class="briefing-goal">勝利條件：<strong>${formatVictorySummary(scenario)}</strong></div>
+  `;
+}
+
 function renderAll() {
   const st = engine.state;
   const danger = getTeamHighestDangerLevel(st, gameData);
+  const scenario = st.scenario || gameData.scenario || {};
 
   el.turn.textContent = String(st.turn);
   el.phase.textContent = st.phase;
@@ -115,6 +302,16 @@ function renderAll() {
   el.searchDeck.textContent = String(st.searchDeck.length);
   el.spawnDeck.textContent = String(st.spawnDeck.length);
   el.btnEndPhase.disabled = st.phase !== "PLAYER_PHASE" || Boolean(st.pendingDecision);
+
+  // Escaped zombie counter pill
+  if (el.escapedPill && el.escaped) {
+    if (scenario.maxEscapedZombies != null) {
+      el.escapedPill.classList.remove("hidden");
+      el.escaped.textContent = `${st.escapedZombies ?? 0} / ${scenario.maxEscapedZombies}`;
+    } else {
+      el.escapedPill.classList.add("hidden");
+    }
+  }
 
   // Canvas render
   const zoneNoiseMap = {};
@@ -126,6 +323,7 @@ function renderAll() {
     zoneNoiseMap,
   });
 
+  renderMissionBriefing();
   renderModeBanner();
   renderRoster();
   renderInspectedPanel();
@@ -142,6 +340,8 @@ function renderModeBanner() {
   let text = "";
   if (interactionMode.type === "MOVE") {
     text = "🏃 移動模式：請點擊地圖上金色高亮的相鄰區域";
+  } else if (interactionMode.type === "DRIVE_RAM") {
+    text = "🚗 駕車撞擊模式：請點擊地圖上金色高亮的相鄰區域（撞擊起點與終點內所有車外實體）";
   } else if (interactionMode.type === "ATTACK") {
     text = "🎯 攻擊模式：請點擊地圖上金色高亮的射程內目標區域";
   } else if (interactionMode.type === "SWAP") {
@@ -168,9 +368,10 @@ function renderRoster() {
     else if (surv.turnDone) card.classList.add("is-done");
 
     const wounds = countSurvivorWounds(surv, gameData);
+    const vehicleTag = surv.inVehicleId ? " 🚗" : "";
     card.innerHTML = `
       <div class="roster-name">
-        <span style="color:${surv.visual.color}">● ${surv.name}</span>
+        <span style="color:${surv.visual.color}">● ${surv.name}${vehicleTag}</span>
         <span>${surv.alive ? `AP ${surv.resources.ap}/${surv.resources.maxAp}` : "陣亡"}</span>
       </div>
       <div class="roster-stats">
@@ -193,6 +394,9 @@ function renderInspectedPanel() {
   const st = engine.state;
   const surv = st.survivors[st.inspectedSurvivorId] || st.survivors[st.activeSurvivorId];
   if (!surv) return;
+
+  const currentZone = st.zones[surv.zoneId];
+  const scenario = st.scenario || gameData.scenario || {};
 
   const isReadOnly =
     surv.id !== st.activeSurvivorId ||
@@ -217,8 +421,14 @@ function renderInspectedPanel() {
   // Detail & skills
   const unlocked = getSurvivorUnlockedEffects(surv, gameData);
   const moveCost = calculateMoveApCost(st, gameData, surv, surv.zoneId);
+  const allVehicles = getVehiclesArray(st);
+  const currentVehicle = surv.inVehicleId
+    ? allVehicles.find((v) => v.id === surv.inVehicleId)
+    : null;
+  const vehicleInfo = currentVehicle ? ` · 🚗 乘車中【${currentVehicle.name}】` : "";
+
   el.survivorDetail.innerHTML = `
-    <div><strong>${surv.name}</strong> — 位於【${st.zones[surv.zoneId]?.name}】</div>
+    <div><strong>${surv.name}</strong> — 位於【${currentZone?.name || ""}】${vehicleInfo}</div>
     <div>AP: <strong>${surv.resources.ap}/${surv.resources.maxAp}</strong> · XP: <strong>${surv.xp}</strong> · 離開需 <strong>${moveCost} AP</strong> · 本回合搜尋 ${surv.searchesUsedThisTurn}/${surv.maxSearchesPerTurn}</div>
     <div class="skill-tags">
       ${unlocked.map((e) => `<span class="skill-tag">${e.label}</span>`).join("")}
@@ -351,33 +561,162 @@ function renderInspectedPanel() {
     if (!res.ok) alert(res.reason);
   });
 
-  // Adjacent closed doors
+  // Adjacent closed doors (with color-locked status support)
   const closedDoors = getAllAdjacentLinks(st, surv.zoneId).filter(
     (x) => x.link.type === "DOOR" && !x.link.isOpen
   );
   const opener = findDoorOpenerInHands(surv, gameData);
   for (const d of closedDoors) {
     const otherName = st.zones[d.neighborId]?.name || d.neighborId;
-    addActionBtn(
-      `開門 → ${otherName} (${opener ? opener.eq.name : "需開門武器"})`,
-      "btn-gold",
-      () => {
-        interactionMode = null;
-        const res = engine.dispatch({ type: "OPEN_DOOR", linkIndex: d.linkIndex });
-        if (!res.ok) alert(res.reason);
-      },
-      !opener
-    );
+    const isColorLocked = Boolean(d.link.lockColor && !d.link.colorUnlocked);
+    if (isColorLocked) {
+      const colorLabel = LOCK_COLOR_LABELS[String(d.link.lockColor).toUpperCase()] || d.link.lockColor;
+      addActionBtn(
+        `🔒 需先開啟${colorLabel}目標解鎖（→ ${otherName}）`,
+        "btn-locked",
+        () => {},
+        true
+      );
+    } else {
+      const sensorHint = d.link.linkedDoorGroupId ? " [連動]" : "";
+      addActionBtn(
+        `開門 → ${otherName}${sensorHint} (${opener ? opener.eq.name : "需開門武器"})`,
+        "btn-gold",
+        () => {
+          interactionMode = null;
+          const res = engine.dispatch({ type: "OPEN_DOOR", linkIndex: d.linkIndex });
+          if (!res.ok) alert(res.reason);
+        },
+        !opener
+      );
+    }
   }
 
   // Objectives in current zone
-  const zoneObjs = st.zones[surv.zoneId]?.objectives || [];
+  const zoneObjs = currentZone?.objectives || [];
   for (const obj of zoneObjs) {
     addActionBtn(`拾取目標：${obj.name} (1 AP)`, "btn-success", () => {
       interactionMode = null;
       const res = engine.dispatch({ type: "PICKUP_OBJECTIVE", objectiveId: obj.id });
       if (!res.ok) alert(res.reason);
     });
+  }
+
+  // Destructible Spawn Point in current zone (Mission 07)
+  if (currentZone?.spawnPoint && currentZone.destructible) {
+    addActionBtn(
+      enemiesHere.length > 0
+        ? "摧毀刷怪點 (需清空喪屍)"
+        : "摧毀刷怪點 (1 AP)",
+      "btn-danger",
+      () => {
+        interactionMode = null;
+        const res = engine.dispatch({ type: "DESTROY_SPAWN_POINT" });
+        if (!res.ok) alert(res.reason);
+      },
+      enemiesHere.length > 0
+    );
+  }
+
+  // Vehicle controls (current vehicle or vehicles in current zone)
+  const zoneVehicles = allVehicles.filter((v) => v.zoneId === surv.zoneId);
+  if (currentVehicle) {
+    addActionBtn(`下車：${currentVehicle.name} (1 AP)`, "btn-vehicle", () => {
+      interactionMode = null;
+      const res = engine.dispatch({
+        type: "EXIT_VEHICLE",
+        vehicleId: currentVehicle.id,
+      });
+      if (!res.ok) alert(res.reason);
+    });
+
+    const canDrive =
+      scenario.allowDriving !== false && currentVehicle.drivable !== false;
+    addActionBtn(
+      canDrive ? "駕車撞擊 (1 AP)" : "駕車撞擊 (本關禁駕)",
+      "btn-danger",
+      () => {
+        interactionMode = { type: "DRIVE_RAM", vehicleId: currentVehicle.id };
+        renderAll();
+      },
+      !canDrive
+    );
+  }
+
+  for (const v of zoneVehicles) {
+    if (!currentVehicle) {
+      addActionBtn(`上車：${v.name} (1 AP)`, "btn-vehicle", () => {
+        interactionMode = null;
+        const res = engine.dispatch({ type: "ENTER_VEHICLE", vehicleId: v.id });
+        if (!res.ok) alert(res.reason);
+      });
+    }
+
+    const searchDisabled = Boolean(v.searchExhausted) || enemiesHere.length > 0;
+    addActionBtn(
+      v.searchExhausted
+        ? `搜刮載具：${v.name} (已耗盡)`
+        : `搜刮載具：${v.name} (1 AP)`,
+      "btn-success",
+      () => {
+        interactionMode = null;
+        const res = engine.dispatch({ type: "SEARCH_VEHICLE", vehicleId: v.id });
+        if (!res.ok) alert(res.reason);
+      },
+      searchDisabled
+    );
+
+    // Cargo load/unload controls
+    if (v.cargoCapacity > 0) {
+      const cargoItems = v.cargoItems || [];
+      const isCargoFull = cargoItems.length >= v.cargoCapacity;
+      const matchingSlotIdx = surv.slots.findIndex((slot) => {
+        if (!slot) return false;
+        const eq = gameData.equipments[slot.itemId];
+        if (!eq || eq.category === "WOUND") return false;
+        if (Array.isArray(v.cargoTags) && v.cargoTags.length > 0) {
+          return (eq.tags || []).some((t) => v.cargoTags.includes(t));
+        }
+        return true;
+      });
+
+      if (matchingSlotIdx !== -1) {
+        const eq = gameData.equipments[surv.slots[matchingSlotIdx].itemId];
+        addActionBtn(
+          `裝載物資進車廂：${eq?.name || "物資"} (1 AP)`,
+          "btn-gold",
+          () => {
+            interactionMode = null;
+            const res = engine.dispatch({
+              type: "LOAD_CARGO",
+              vehicleId: v.id,
+              slotIndex: matchingSlotIdx,
+            });
+            if (!res.ok) alert(res.reason);
+          },
+          isCargoFull
+        );
+      }
+
+      if (cargoItems.length > 0) {
+        const firstCargoId =
+          typeof cargoItems[0] === "string" ? cargoItems[0] : cargoItems[0]?.itemId;
+        const cargoEq = gameData.equipments[firstCargoId];
+        addActionBtn(
+          `卸載物資：${cargoEq?.name || firstCargoId || "物資"} (1 AP)`,
+          "btn-secondary",
+          () => {
+            interactionMode = null;
+            const res = engine.dispatch({
+              type: "UNLOAD_CARGO",
+              vehicleId: v.id,
+              cargoIndex: 0,
+            });
+            if (!res.ok) alert(res.reason);
+          }
+        );
+      }
+    }
   }
 
   // Craft button if craftable pair held
@@ -415,18 +754,26 @@ function renderLogs() {
 
 function renderModal() {
   const st = engine.state;
+  const scenario = st.scenario || gameData.scenario || {};
+
   if (st.phase === "VICTORY" || st.phase === "DEFEAT") {
     el.modalOverlay.classList.remove("hidden");
     el.modalTitle.textContent = st.phase === "VICTORY" ? "🏆 任務勝利！" : "💀 任務失敗";
-    el.modalMessage.textContent =
-      st.phase === "VICTORY"
-        ? "所有任務目標已收集完畢且全體存活生還者皆已抵達撤離點！"
-        : "所有生還者均已陣亡。";
+    if (st.phase === "VICTORY") {
+      el.modalMessage.textContent = `已完成【${scenario.title || "當前任務"}】所有勝利條件！`;
+    } else if (
+      scenario.maxEscapedZombies != null &&
+      (st.escapedZombies ?? 0) >= scenario.maxEscapedZombies
+    ) {
+      el.modalMessage.textContent = `已有 ${st.escapedZombies} 隻喪屍逃離刑房（上限 ${scenario.maxEscapedZombies}），任務失敗！`;
+    } else {
+      el.modalMessage.textContent = "所有生還者均已陣亡。";
+    }
     el.modalOptions.innerHTML = "";
     const btn = document.createElement("button");
     btn.className = "btn btn-gold";
-    btn.textContent = "重新開始新戰局";
-    btn.onclick = () => bootstrap();
+    btn.textContent = "重新開始此任務";
+    btn.onclick = () => startMission(currentMissionId);
     el.modalOptions.appendChild(btn);
     return;
   }
@@ -546,6 +893,11 @@ el.canvas.addEventListener("click", (ev) => {
     interactionMode = null;
     const res = engine.dispatch({ type: "MOVE", targetZoneId: zoneId });
     if (!res.ok) alert(res.reason);
+  } else if (interactionMode.type === "DRIVE_RAM") {
+    const { vehicleId } = interactionMode;
+    interactionMode = null;
+    const res = engine.dispatch({ type: "DRIVE_RAM", vehicleId, targetZoneId: zoneId });
+    if (!res.ok) alert(res.reason);
   } else if (interactionMode.type === "ATTACK") {
     const { slotIndex, modeId } = interactionMode;
     interactionMode = null;
@@ -554,11 +906,26 @@ el.canvas.addEventListener("click", (ev) => {
   }
 });
 
+if (el.missionSelector) {
+  el.missionSelector.addEventListener("change", () => {
+    startMission(el.missionSelector.value);
+  });
+}
+
+if (el.btnVisualMode) {
+  el.btnVisualMode.addEventListener("click", () => {
+    if (!renderer) return;
+    currentVisualMode = renderer.toggleVisualMode();
+    updateVisualModeButton();
+    renderAll();
+  });
+}
+
 el.btnEndPhase.addEventListener("click", () => {
   interactionMode = null;
   engine.dispatch({ type: "END_PLAYER_PHASE" });
 });
-el.btnReset.addEventListener("click", () => bootstrap());
+el.btnReset.addEventListener("click", () => startMission(currentMissionId));
 el.btnReturnActive.addEventListener("click", () => {
   interactionMode = null;
   engine.dispatch({ type: "RETURN_TO_ACTIVE" });

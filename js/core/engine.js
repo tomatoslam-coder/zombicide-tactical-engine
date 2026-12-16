@@ -21,20 +21,28 @@ import {
   continueHitResolution,
   initiateAttack,
   resolveReload,
+  resolveVehicleDriveRam,
 } from "./combat.js";
 import {
+  getDangerLevelForXp,
   getEffectsByType,
   getEnemiesInZone,
   getSurvivorMaxAp,
   getTeamHighestDangerLevel,
   resolveCraft,
+  resolveDestroySpawnPoint,
   resolveDiscardItem,
+  resolveEnterVehicle,
+  resolveExitVehicle,
+  resolveLoadCargo,
   resolveMove,
   resolveOpenDoor,
   resolvePickupObjective,
   resolveReorganizeOrTrade,
   resolveSearch,
+  resolveSearchVehicle,
   resolveTurnEndEnvironmentHooks,
+  resolveUnloadCargo,
 } from "./topology.js";
 
 function createSeededRng(seed) {
@@ -61,8 +69,73 @@ function deepClone(obj) {
 }
 
 export class CoreEngine {
+  static applyMission(baseGameData, missionDef) {
+    const merged = deepClone(baseGameData);
+    if (!missionDef) return merged;
+
+    if (missionDef.zones) {
+      merged.zones = deepClone(missionDef.zones);
+    }
+    if (missionDef.links) {
+      merged.links = deepClone(missionDef.links);
+    }
+    if (missionDef.vehicles !== undefined) {
+      merged.vehicles = deepClone(missionDef.vehicles);
+    } else if (!Array.isArray(merged.vehicles)) {
+      merged.vehicles = [];
+    }
+    if (missionDef.boardTiles !== undefined) {
+      merged.boardTiles = deepClone(missionDef.boardTiles);
+    } else if (!Array.isArray(merged.boardTiles)) {
+      merged.boardTiles = [];
+    }
+    if (missionDef.mysteryPool !== undefined) {
+      merged.mysteryPool = deepClone(missionDef.mysteryPool);
+    }
+
+    const missionScenario = deepClone(missionDef.scenario || {});
+    for (const metaKey of ["id", "missionNo", "title", "subtitle", "difficulty", "description", "startZoneId"]) {
+      if (missionDef[metaKey] !== undefined && missionScenario[metaKey] === undefined) {
+        missionScenario[metaKey] = deepClone(missionDef[metaKey]);
+      }
+    }
+    merged.scenario = {
+      ...(merged.scenario || {}),
+      ...missionScenario,
+    };
+
+    if (Array.isArray(missionDef.defaultRoster)) {
+      merged.defaultRoster = [...missionDef.defaultRoster];
+    }
+
+    // Resolve mission start zone so survivors spawn cleanly on mission maps
+    const zoneIds = Object.keys(merged.zones || {});
+    let startZoneId = missionDef.startZoneId || merged.scenario?.startZoneId || null;
+    if (!startZoneId || !merged.zones?.[startZoneId]) {
+      const flaggedStart = zoneIds.find((zId) => merged.zones[zId]?.isStart === true);
+      startZoneId = flaggedStart || null;
+    }
+
+    if (merged.survivors && zoneIds.length > 0) {
+      for (const [sId, sDef] of Object.entries(merged.survivors)) {
+        if (missionDef.survivorSpawns?.[sId] && merged.zones[missionDef.survivorSpawns[sId]]) {
+          sDef.spawnZone = missionDef.survivorSpawns[sId];
+        } else if (startZoneId) {
+          sDef.spawnZone = startZoneId;
+        } else if (!merged.zones[sDef.spawnZone]) {
+          sDef.spawnZone = zoneIds[0];
+        }
+      }
+    }
+
+    return merged;
+  }
+
   constructor(gameData, options = {}) {
-    this.gameData = Object.freeze(deepClone(gameData));
+    const effectiveData = options.mission
+      ? CoreEngine.applyMission(gameData, options.mission)
+      : gameData;
+    this.gameData = Object.freeze(deepClone(effectiveData));
     this.rng = typeof options.seed === "number" ? createSeededRng(options.seed) : Math.random;
     this.diceQueue = Array.isArray(options.diceQueue) ? [...options.diceQueue] : [];
     this.listeners = new Set();
@@ -104,17 +177,21 @@ export class CoreEngine {
     const zones = {};
     const enemies = [];
     const openedBuildings = {};
+    const rosterIds = options.roster || gd.defaultRoster || Object.keys(gd.survivors).slice(0, 4);
+    const firstZoneId = Object.keys(gd.zones || {})[0] || null;
 
     for (const [zId, zDef] of Object.entries(gd.zones)) {
       zones[zId] = {
         ...deepClone(zDef),
         id: zId,
+        objectives: deepClone(zDef.objectives || []),
+        spawnActive: zDef.spawnActive !== undefined ? zDef.spawnActive : true,
+        spawnDestroyed: Boolean(zDef.spawnDestroyed),
         noiseTokens: 0,
         droppedItems: [],
       };
       if (zDef.buildingId && zDef.type === "INDOOR") {
         // Check if starting survivors spawn inside this building; if so mark already opened
-        const rosterIds = options.roster || gd.defaultRoster || Object.keys(gd.survivors).slice(0, 4);
         const hasStartingSurvivor = rosterIds.some(
           (sId) => gd.survivors[sId]?.spawnZone === zId
         );
@@ -129,7 +206,28 @@ export class CoreEngine {
       }
     }
 
-    const rosterIds = options.roster || gd.defaultRoster || Object.keys(gd.survivors).slice(0, 4);
+    // Assign shuffled mysteryPool entries onto objectives marked isMystery: true
+    if (Array.isArray(gd.mysteryPool) && gd.mysteryPool.length > 0) {
+      const mysteryObjs = [];
+      for (const z of Object.values(zones)) {
+        for (const obj of z.objectives || []) {
+          if (obj.isMystery) mysteryObjs.push(obj);
+        }
+      }
+      const pool = deepClone(gd.mysteryPool);
+      if (!options.noShuffle) shuffleInPlace(pool, this.rng);
+      for (let i = 0; i < mysteryObjs.length && i < pool.length; i++) {
+        const entry = pool[i];
+        const obj = mysteryObjs[i];
+        if (entry.onActivateEffect !== undefined) obj.onActivateEffect = entry.onActivateEffect;
+        if (entry.unlocksColor !== undefined) obj.unlocksColor = entry.unlocksColor;
+        if (entry.color !== undefined) obj.color = entry.color;
+        if (entry.hiddenRewardItemId !== undefined) obj.hiddenRewardItemId = entry.hiddenRewardItemId;
+        if (entry.xpReward !== undefined) obj.xpReward = entry.xpReward;
+        if (entry.label !== undefined) obj.revealedLabel = entry.label;
+      }
+    }
+
     const survivors = {};
     for (const sId of rosterIds) {
       const sDef = gd.survivors[sId];
@@ -140,10 +238,12 @@ export class CoreEngine {
           slots[initItem.slotIndex] = { itemId: initItem.itemId, needsReload: false };
         }
       }
+      const spawnZone = zones[sDef.spawnZone] ? sDef.spawnZone : firstZoneId;
       const surv = {
         id: sId,
         name: sDef.name,
-        zoneId: sDef.spawnZone,
+        zoneId: spawnZone,
+        inVehicleId: null,
         alive: true,
         xp: 0,
         maxWounds: sDef.maxWounds ?? 2,
@@ -170,6 +270,20 @@ export class CoreEngine {
       survivors[sId] = surv;
     }
 
+    // Normalize vehicles
+    const vehicles = (gd.vehicles || []).map((v) => ({
+      ...deepClone(v),
+      drivable: v.drivable !== false,
+      passengers: Array.isArray(v.passengers) ? [...v.passengers] : [],
+      cargoItems: Array.isArray(v.cargoItems) ? [...v.cargoItems] : [],
+      cargoCapacity: v.cargoCapacity ?? 0,
+      cargoTags: Array.isArray(v.cargoTags) ? [...v.cargoTags] : [],
+      searchDeckSubset: Array.isArray(v.searchDeckSubset) ? [...v.searchDeckSubset] : [],
+      searchLimit: v.searchLimit ?? (v.searchDeckSubset?.length ? 1 : 0),
+      searchesUsed: v.searchesUsed ?? 0,
+      searchExhausted: Boolean(v.searchExhausted),
+    }));
+
     // Build 62-card search deck
     const searchDeck = [];
     for (const cardSpec of gd.decks?.searchDeck || []) {
@@ -191,6 +305,13 @@ export class CoreEngine {
       0
     );
 
+    const links = (gd.links || []).map((l) => ({
+      ...deepClone(l),
+      lockColor: l.lockColor || null,
+      colorUnlocked: Boolean(l.colorUnlocked),
+      linkedDoorGroupId: l.linkedDoorGroupId || null,
+    }));
+
     const state = {
       turn: 1,
       phase: "PLAYER_PHASE", // PLAYER_PHASE | ZOMBIE_ACTIVATE | ZOMBIE_SPAWN | TURN_END_HOOKS | VICTORY | DEFEAT
@@ -198,7 +319,10 @@ export class CoreEngine {
       activeLocked: false,
       inspectedSurvivorId: firstSurvId,
       zones,
-      links: deepClone(gd.links || []),
+      links,
+      vehicles,
+      boardTiles: deepClone(gd.boardTiles || []),
+      escapedZombies: 0,
       openedBuildings,
       survivors,
       enemies,
@@ -215,12 +339,59 @@ export class CoreEngine {
         {
           turn: 1,
           phase: "PLAYER_PHASE",
-          text: `🎮 劇本【${gd.scenario?.title || gd.meta?.title}】初始化完成。目標：收集全部 ${totalObjectives} 個目標物並全員抵達撤離點！`,
+          text: `🎮 劇本【${gd.scenario?.title || gd.meta?.title}】初始化完成。${gd.scenario?.description || `目標：收集全部 ${totalObjectives} 個目標物並完成任務條件！`}`,
         },
       ],
     };
 
     return state;
+  }
+
+  recruitRandomSurvivor(zoneId) {
+    const unusedIds = Object.keys(this.gameData.survivors || {}).filter(
+      (sId) => !this.state.survivors[sId]
+    );
+    if (unusedIds.length === 0) {
+      this.log("⚠️ 沒有可招募的未使用生還者。");
+      return null;
+    }
+    const pickIdx = Math.floor(this.rng() * unusedIds.length);
+    const sId = unusedIds[pickIdx];
+    const sDef = this.gameData.survivors[sId];
+    const baseMaxAp = sDef.resources?.maxAp ?? 3;
+    const surv = {
+      id: sId,
+      name: sDef.name,
+      zoneId,
+      inVehicleId: null,
+      alive: true,
+      xp: 0,
+      maxWounds: sDef.maxWounds ?? 2,
+      overflowWounds: 0,
+      maxSearchesPerTurn: sDef.maxSearchesPerTurn ?? 1,
+      searchesUsedThisTurn: 0,
+      canDiscardFreely: sDef.canDiscardFreely ?? true,
+      slotTypes: [...sDef.slotTypes],
+      slots: new Array(sDef.slotTypes.length).fill(null),
+      resources: {
+        ap: baseMaxAp,
+        maxAp: baseMaxAp,
+        baseMaxAp,
+      },
+      armorSave: sDef.armorSave ?? null,
+      skills: deepClone(sDef.skills || {}),
+      visual: deepClone(sDef.visual || {}),
+      turnDone: false,
+      apSpentThisTurn: false,
+      freeActionsUsed: {},
+      turnSkillUses: {},
+      phaseToughUsed: false,
+    };
+    surv.resources.maxAp = getSurvivorMaxAp(surv, this.gameData);
+    surv.resources.ap = surv.resources.maxAp;
+    this.state.survivors[sId] = surv;
+    this.log(`🤝 招募新隊友！【${surv.name}】在【${this.state.zones[zoneId]?.name || zoneId}】加入小隊（${surv.resources.ap} AP）！`);
+    return surv;
   }
 
   createEnemyInstance(enemyId, zoneId, isNewSpawn = true) {
@@ -440,7 +611,8 @@ export class CoreEngine {
     if (this.state.phase === "VICTORY" || this.state.phase === "DEFEAT") return;
 
     const aliveSurvivors = Object.values(this.state.survivors).filter((s) => s.alive);
-    const defeatConds = this.gameData.scenario?.defeatConditions || ["ALL_SURVIVORS_DEAD"];
+    const scenario = this.gameData.scenario || {};
+    const defeatConds = scenario.defeatConditions || ["ALL_SURVIVORS_DEAD"];
 
     if (defeatConds.includes("ALL_SURVIVORS_DEAD") && aliveSurvivors.length === 0) {
       this.state.phase = "DEFEAT";
@@ -450,12 +622,29 @@ export class CoreEngine {
       return;
     }
 
-    const victoryConds = this.gameData.scenario?.victoryConditions || [];
+    if (
+      typeof scenario.maxEscapedZombies === "number" &&
+      (this.state.escapedZombies || 0) >= scenario.maxEscapedZombies
+    ) {
+      this.state.phase = "DEFEAT";
+      this.state.pendingDecision = null;
+      this.state.zombiePhaseQueue = [];
+      this.log(
+        `💀 逃離戰場的喪屍已達上限（${this.state.escapedZombies}/${scenario.maxEscapedZombies}），任務失敗！`
+      );
+      return;
+    }
+
+    const victoryConds = scenario.victoryConditions || [];
     if (victoryConds.length === 0) return;
 
     let allMet = true;
     for (const cond of victoryConds) {
-      if (cond === "OBJECTIVES_COLLECTED") {
+      if (
+        cond === "OBJECTIVES_COLLECTED" ||
+        cond === "ALL_OBJECTIVES_COLLECTED" ||
+        cond === "ALL_OBJECTIVES_ACTIVATED"
+      ) {
         const remaining = Object.values(this.state.zones).reduce(
           (sum, z) => sum + (z.objectives?.length || 0),
           0
@@ -471,6 +660,60 @@ export class CoreEngine {
       } else if (cond === "BOSS_DEFEATED") {
         const hasBoss = this.state.enemies.some((e) => this.gameData.enemies[e.enemyId]?.isBoss);
         if (hasBoss) allMet = false;
+      } else if (cond === "ANY_SURVIVOR_DANGER_LEVEL") {
+        const reqId = scenario.requiredDangerLevel;
+        const reqLvl = (this.gameData.dangerLevels || []).find((l) => l.id === reqId);
+        const reached = reqLvl
+          ? aliveSurvivors.some((s) => s.xp >= reqLvl.minXp)
+          : aliveSurvivors.some((s) => getDangerLevelForXp(s.xp, this.gameData).id === reqId);
+        if (!reached) allMet = false;
+      } else if (cond === "ALL_AT_CLEARED_SPAWN") {
+        if (aliveSurvivors.length === 0) {
+          allMet = false;
+        } else {
+          const zId = aliveSurvivors[0].zoneId;
+          const allSameZone = aliveSurvivors.every((s) => s.zoneId === zId);
+          const isSpawn = this.state.zones[zId]?.spawnPoint === true;
+          const noEnemies = getEnemiesInZone(this.state, zId).length === 0;
+          if (!allSameZone || !isSpawn || !noEnemies) allMet = false;
+        }
+      } else if (cond === "ALL_SPAWN_POINTS_DESTROYED") {
+        const anyRemainingSpawn = Object.values(this.state.zones).some(
+          (z) => z.spawnPoint === true
+        );
+        if (anyRemainingSpawn) allMet = false;
+      } else if (cond === "OCCUPY_AND_CLEAR_ZONE") {
+        const tZoneId = scenario.targetZoneId;
+        const hasAliveHere = aliveSurvivors.some((s) => s.zoneId === tZoneId);
+        const noEnemiesHere = getEnemiesInZone(this.state, tZoneId).length === 0;
+        if (!tZoneId || !hasAliveHere || !noEnemiesHere) allMet = false;
+      } else if (cond === "FOOD_REQUIREMENTS_MET") {
+        const requiredItems = scenario.requiredFoodItems || [];
+        const heldCounts = new Map();
+        for (const s of aliveSurvivors) {
+          for (const slot of s.slots || []) {
+            if (!slot) continue;
+            heldCounts.set(slot.itemId, (heldCounts.get(slot.itemId) || 0) + 1);
+          }
+        }
+        for (const reqItemId of requiredItems) {
+          const cnt = heldCounts.get(reqItemId) || 0;
+          if (cnt <= 0) {
+            allMet = false;
+            break;
+          }
+          heldCounts.set(reqItemId, cnt - 1);
+        }
+      } else if (cond === "CARGO_EXTRACTED") {
+        const reqCargo = scenario.requiredCargoCount ?? 1;
+        const extractedVehicle = (this.state.vehicles || []).find(
+          (v) =>
+            this.state.zones[v.zoneId]?.isExit === true &&
+            (v.cargoItems?.length || 0) >= reqCargo &&
+            aliveSurvivors.length > 0 &&
+            aliveSurvivors.every((s) => s.inVehicleId === v.id)
+        );
+        if (!extractedVehicle) allMet = false;
       }
     }
 
@@ -517,10 +760,12 @@ export class CoreEngine {
     return {
       log: (msg) => this.log(msg),
       rollDie: () => this.rollDie(),
+      random: () => this.rng(),
       drawSearchCard: () => this.drawSearchCard(),
       discardSearchCard: (c) => this.state.searchDiscard.push(c),
       giveItemToSurvivor: (sId, itemId) => this.giveItemToSurvivor(sId, itemId),
       onBuildingFirstOpened: (bId) => this.onBuildingFirstOpened(bId),
+      recruitRandomSurvivor: (zId) => this.recruitRandomSurvivor(zId),
       spawnAmbushEnemy: (zId, enemyId, count) => {
         this.spawnEnemies(enemyId, count, zId, { isNewSpawn: false });
       },
@@ -695,6 +940,34 @@ export class CoreEngine {
         }
         break;
       }
+      case "DESTROY_SPAWN_POINT":
+        result = resolveDestroySpawnPoint(st, this.gameData, survivor, cbs.log);
+        if (result.ok) this.lockActiveSurvivorIfNeeded(survivor);
+        break;
+      case "ENTER_VEHICLE":
+        result = resolveEnterVehicle(st, this.gameData, survivor, action.vehicleId, cbs.log);
+        if (result.ok) this.lockActiveSurvivorIfNeeded(survivor);
+        break;
+      case "EXIT_VEHICLE":
+        result = resolveExitVehicle(st, this.gameData, survivor, cbs.log);
+        if (result.ok) this.lockActiveSurvivorIfNeeded(survivor);
+        break;
+      case "DRIVE_RAM":
+        result = resolveVehicleDriveRam(st, this.gameData, survivor, action.targetZoneId, cbs);
+        if (result.ok) this.lockActiveSurvivorIfNeeded(survivor);
+        break;
+      case "SEARCH_VEHICLE":
+        result = resolveSearchVehicle(st, this.gameData, survivor, action.vehicleId, cbs);
+        if (result.ok) this.lockActiveSurvivorIfNeeded(survivor);
+        break;
+      case "LOAD_CARGO":
+        result = resolveLoadCargo(st, this.gameData, survivor, action.vehicleId, action.slotIndex, cbs.log);
+        if (result.ok) this.lockActiveSurvivorIfNeeded(survivor);
+        break;
+      case "UNLOAD_CARGO":
+        result = resolveUnloadCargo(st, this.gameData, survivor, action.vehicleId, action.cargoIndex, cbs);
+        if (result.ok) this.lockActiveSurvivorIfNeeded(survivor);
+        break;
       case "END_SURVIVOR_TURN":
         survivor.turnDone = true;
         st.activeLocked = false;
@@ -945,7 +1218,10 @@ export class CoreEngine {
       } else if (task.step === "SPAWN_PHASE") {
         st.phase = "ZOMBIE_SPAWN";
         const spawnZones = Object.keys(st.zones).filter(
-          (zId) => st.zones[zId].spawnPoint === true && st.zones[zId].status === "ACTIVE"
+          (zId) =>
+            st.zones[zId].spawnPoint === true &&
+            st.zones[zId].spawnActive !== false &&
+            st.zones[zId].status === "ACTIVE"
         );
         for (const zId of spawnZones) {
           const card = this.drawSpawnCard();
@@ -981,6 +1257,7 @@ export class CoreEngine {
       );
       const def = this.gameData.enemies[enemy.enemyId];
       const phase = def.phases[enemy.phaseIndex] || def.phases[0];
+      const enemyZone = st.zones[enemy.zoneId];
 
       if (aliveInZone.length > 0) {
         attackTasks.push({
@@ -990,6 +1267,18 @@ export class CoreEngine {
           zoneId: enemy.zoneId,
           damage: phase.damage || 1,
         });
+      } else if (enemyZone?.isZombieExit === true) {
+        const idx = st.enemies.findIndex((e) => e.instanceId === enemy.instanceId);
+        if (idx !== -1) st.enemies.splice(idx, 1);
+        st.escapedZombies = (st.escapedZombies || 0) + 1;
+        const maxEsc = this.gameData.scenario?.maxEscapedZombies;
+        this.log(
+          `🏃 1 隻【${def.name}】從【${enemyZone.name}】逃離戰場！（累計逃離：${st.escapedZombies}${typeof maxEsc === "number" ? ` / ${maxEsc}` : ""}）`
+        );
+        if (typeof maxEsc === "number" && st.escapedZombies >= maxEsc) {
+          this.checkVictoryOrDefeat();
+          return true;
+        }
       } else {
         const key = `${enemy.zoneId}::${enemy.enemyId}`;
         if (!moveGroupsMap.has(key)) {

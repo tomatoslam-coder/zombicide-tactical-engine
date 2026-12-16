@@ -16,12 +16,17 @@
         <option value="fantasy" disabled>奇幻守城版（階段二預留）</option>
         <option value="scifi" disabled>太空異形版（階段三預留）</option>
       </select>
+      <select id="mission-selector" class="pack-select mission-select" title="官方任務切換器">
+        <option value="sandbox">Spec 01 基準沙盒</option>
+      </select>
+      <button id="btn-visual-mode" class="btn btn-secondary btn-sm" title="切換實物素材 / 白盒模式">🎨 實物素材</button>
     </div>
     <div class="topbar-center">
       <div class="stat-pill">回合 <strong id="hud-turn">1</strong></div>
       <div class="stat-pill">階段 <strong id="hud-phase">PLAYER_PHASE</strong></div>
       <div class="stat-pill danger-pill" id="hud-danger-pill">警戒 <strong id="hud-danger">藍色警戒</strong></div>
       <div class="stat-pill">目標 <strong id="hud-objectives">0 / 2</strong></div>
+      <div class="stat-pill escaped-pill hidden" id="hud-escaped-pill">逃離 <strong id="hud-escaped">0 / 4</strong></div>
       <div class="stat-pill">牌庫 搜:<strong id="hud-search-deck">62</strong> 刷:<strong id="hud-spawn-deck">42</strong></div>
     </div>
     <div class="topbar-right">
@@ -32,6 +37,7 @@
 
   <main class="workspace">
     <section class="board-pane">
+      <div id="mission-briefing" class="mission-briefing"></div>
       <div id="mode-banner" class="mode-banner hidden"></div>
       <div class="canvas-wrapper">
         <canvas id="tactical-canvas" width="840" height="540"></canvas>
