@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zombicide 通用戰術引擎 — 階段一白盒垂直切片</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230f172a'/><text x='16' y='23' font-size='20' text-anchor='middle' fill='%23f59e0b'>Z</text></svg>" />
+  <link rel="stylesheet" href="styles/main.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <span class="brand-title">ZOMBICIDE TACTICAL ENGINE</span>
+      <select id="pack-selector" class="pack-select" title="世界觀資料包切換器">
+        <option value="data/modern_zombie_pack.json">現代喪屍基準包 (v2.1.0)</option>
+        <option value="fantasy" disabled>奇幻守城版（階段二預留）</option>
+        <option value="scifi" disabled>太空異形版（階段三預留）</option>
+      </select>
+    </div>
+    <div class="topbar-center">
+      <div class="stat-pill">回合 <strong id="hud-turn">1</strong></div>
+      <div class="stat-pill">階段 <strong id="hud-phase">PLAYER_PHASE</strong></div>
+      <div class="stat-pill danger-pill" id="hud-danger-pill">警戒 <strong id="hud-danger">藍色警戒</strong></div>
+      <div class="stat-pill">目標 <strong id="hud-objectives">0 / 2</strong></div>
+      <div class="stat-pill">牌庫 搜:<strong id="hud-search-deck">62</strong> 刷:<strong id="hud-spawn-deck">42</strong></div>
+    </div>
+    <div class="topbar-right">
+      <button id="btn-end-player-phase" class="btn btn-danger">結束玩家階段 → 喪屍階段</button>
+      <button id="btn-reset-game" class="btn btn-secondary">重置戰局</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="board-pane">
+      <div id="mode-banner" class="mode-banner hidden"></div>
+      <div class="canvas-wrapper">
+        <canvas id="tactical-canvas" width="840" height="540"></canvas>
+      </div>
+      <div class="legend-bar">
+        <span><i class="dot dot-active"></i>行動鎖定角色（金色實線）</span>
+        <span><i class="dot dot-inspect"></i>唯讀檢視角色（青色虛線）</span>
+        <span><i class="dot dot-walker"></i>行屍 T:1</span>
+        <span><i class="dot dot-fatty"></i>肥仔 T:2</span>
+        <span><i class="dot dot-runner"></i>狂喪屍 2動</span>
+        <span><i class="dot dot-boss"></i>獸化BOSS T:3</span>
+        <span>🔊 總噪音 = 存活生還者 + 噪音標記</span>
+      </div>
+      <section class="log-panel">
+        <div class="panel-header">
+          <span>戰鬥與規則結算日誌</span>
+          <button id="btn-clear-log" class="btn-mini">清空顯示</button>
+        </div>
+        <div id="combat-log" class="combat-log"></div>
+      </section>
+    </section>
+
+    <aside class="hud-pane">
+      <div class="panel-header">生還者小隊（雙指針切換）</div>
+      <div id="survivor-roster" class="survivor-roster"></div>
+
+      <div id="readonly-banner" class="readonly-banner hidden">
+        <span>👁️ 唯讀檢視中 — 行動按鈕已停用</span>
+        <button id="btn-return-active" class="btn btn-gold btn-sm">返回當前行動角色</button>
+      </div>
+
+      <div id="close-quarters-alert" class="alert-banner hidden">
+        🚨 埋身警報！當前區域存在喪屍，離開需額外消耗 AP（快閃除外）
+      </div>
+
+      <div id="survivor-detail" class="survivor-detail"></div>
+
+      <div class="panel-header">裝備與傷口槽（5 格）</div>
+      <div id="inventory-slots" class="inventory-slots"></div>
+
+      <div class="panel-header">戰術行動</div>
+      <div id="action-controls" class="action-controls"></div>
+
+      <details class="qa-panel">
+        <summary>🧪 QA 測試除錯面板（快速驗證驗收標準）</summary>
+        <div class="qa-body">
+          <div class="qa-row">
+            <select id="qa-item-select"></select>
+            <button id="qa-give-item" class="btn btn-secondary btn-sm">發放給檢視角色</button>
+          </div>
+          <div class="qa-row">
+            <select id="qa-spawn-select"></select>
+            <button id="qa-force-spawn" class="btn btn-secondary btn-sm">強制結算此遭遇卡</button>
+          </div>
+          <div class="qa-row">
+            <button id="qa-add-xp" class="btn btn-secondary btn-sm">檢視角色 +7 XP（升黃色警戒）</button>
+          </div>
+        </div>
+      </details>
+    </aside>
+  </main>
+
+  <div id="modal-overlay" class="modal-overlay hidden">
+    <div class="modal-card">
+      <h3 id="modal-title" class="modal-title">待處理決策</h3>
+      <p id="modal-message" class="modal-message"></p>
+      <div id="modal-options" class="modal-options"></div>
+    </div>
+  </div>
+
+  <script type="module" src="js/ui/hud.js"></script>
+</body>
+</html>
