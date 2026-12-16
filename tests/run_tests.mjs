@@ -10,10 +10,20 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { CoreEngine } from "../js/core/engine.js";
 import { countSurvivorWounds } from "../js/core/combat.js";
+import { getSurvivorUnlockedEffects } from "../js/core/topology.js";
+import {
+  TileAssembler,
+  computeHordeScatterPositions,
+  pointInPolygon,
+  rotateEdgePort,
+  rotatePoint,
+} from "../js/core/tile_assembler.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const packPath = path.resolve(__dirname, "../data/modern_zombie_pack.json");
 const gameData = JSON.parse(fs.readFileSync(packPath, "utf8"));
+const tileDefsPath = path.resolve(__dirname, "../data/tile_definitions.json");
+const tileDefinitions = JSON.parse(fs.readFileSync(tileDefsPath, "utf8"));
 
 let passed = 0;
 function test(name, fn) {
@@ -336,7 +346,7 @@ const missionsById = Object.fromEntries(missionsPack.missions.map((m) => [m.id, 
 // 9. CoreEngine.applyMission & mysteryPool overlay across all 10 missions
 test("9. CoreEngine.applyMission overlays all 10 missions cleanly and shuffles mysteryPool onto mystery objectives", () => {
   for (const m of missionsPack.missions) {
-    const eng = new CoreEngine(gameData, { seed: 100 + m.number, mission: m });
+    const eng = new CoreEngine(gameData, { seed: 100 + m.number, mission: m, tileDefinitions });
     assert.equal(eng.state.phase, "PLAYER_PHASE");
     assert.ok(Object.keys(eng.state.zones).length > 0, `${m.id} must have zones`);
     assert.ok(Array.isArray(eng.state.boardTiles) && eng.state.boardTiles.length > 0, `${m.id} must have boardTiles`);
@@ -346,7 +356,7 @@ test("9. CoreEngine.applyMission overlays all 10 missions cleanly and shuffles m
   }
 
   // Mission 09 mysteryPool assignment
-  const engM9 = new CoreEngine(gameData, { seed: 99, mission: missionsById.mission_09 });
+  const engM9 = new CoreEngine(gameData, { seed: 99, mission: missionsById.mission_09, tileDefinitions });
   const allObjs = Object.values(engM9.state.zones).flatMap((z) => z.objectives || []);
   const recruitObjs = allObjs.filter((o) => o.onActivateEffect === "RECRUIT_RANDOM_SURVIVOR");
   const blueObjs = allObjs.filter((o) => o.unlocksColor === "BLUE");
@@ -356,7 +366,7 @@ test("9. CoreEngine.applyMission overlays all 10 missions cleanly and shuffles m
 
 // 10. Color-locked doors block OPEN_DOOR until unlocksColor objective activates doors & spawnPointColor
 test("10. Color-locked door blocks OPEN_DOOR until unlocksColor objective unlocks door & activates colored spawn", () => {
-  const eng = new CoreEngine(gameData, { seed: 20, mission: missionsById.mission_08 });
+  const eng = new CoreEngine(gameData, { seed: 20, mission: missionsById.mission_08, tileDefinitions });
   const blueLinkIdx = eng.state.links.findIndex((l) => l.lockColor === "BLUE");
   assert.ok(blueLinkIdx !== -1, "Mission 08 must have a BLUE locked door");
   const blueLink = eng.state.links[blueLinkIdx];
@@ -400,7 +410,7 @@ test("10. Color-locked door blocks OPEN_DOOR until unlocksColor objective unlock
 
 // 11. Linked sensor doors open simultaneously and trigger first-open building spawns
 test("11. Linked sensor doors (linkedDoorGroupId) open all doors in group and trigger building spawns", () => {
-  const eng = new CoreEngine(gameData, { seed: 21, noShuffle: true, mission: missionsById.mission_07 });
+  const eng = new CoreEngine(gameData, { seed: 21, noShuffle: true, mission: missionsById.mission_07, tileDefinitions });
   const sensorIndices = eng.state.links
     .map((l, idx) => ({ l, idx }))
     .filter(({ l }) => l.linkedDoorGroupId === "sensor_1");
@@ -447,7 +457,7 @@ test("12. Objective HEAL_1_WOUND removes 1 wound card; RECRUIT_RANDOM_SURVIVOR a
 
 // 13. DESTROY_SPAWN_POINT & ALL_SPAWN_POINTS_DESTROYED victory
 test("13. DESTROY_SPAWN_POINT requires 0 enemies, disables spawnPoint, and triggers ALL_SPAWN_POINTS_DESTROYED victory", () => {
-  const eng = new CoreEngine(gameData, { seed: 23, mission: missionsById.mission_07 });
+  const eng = new CoreEngine(gameData, { seed: 23, mission: missionsById.mission_07, tileDefinitions });
   const destructibleIds = Object.keys(eng.state.zones).filter(
     (zId) => eng.state.zones[zId].spawnPoint && eng.state.zones[zId].destructible
   );
@@ -475,7 +485,7 @@ test("13. DESTROY_SPAWN_POINT requires 0 enemies, disables spawnPoint, and trigg
 
 // 14. Zombie Exit & Escaped Counter -> immediate DEFEAT
 test("14. Zombies activating in isZombieExit zone escape off-board and trigger DEFEAT at maxEscapedZombies", () => {
-  const eng = new CoreEngine(gameData, { seed: 24, mission: missionsById.mission_07 });
+  const eng = new CoreEngine(gameData, { seed: 24, mission: missionsById.mission_07, tileDefinitions });
   eng.state.enemies = [];
   // Disable spawn points so only escape logic runs
   for (const z of Object.values(eng.state.zones)) z.spawnPoint = false;
@@ -497,11 +507,14 @@ test("15. Vehicles: enter/exit, passenger friendly-fire immunity, DRIVE_RAM prio
     seed: 25,
     diceQueue: [6, 6, 6],
     mission: missionsById.mission_06,
+    tileDefinitions,
   });
   eng.state.enemies = [];
   const policeCar = eng.state.vehicles.find((v) => v.type === "POLICE_CAR");
   const sportsCar = eng.state.vehicles.find((v) => v.type === "SPORTS_CAR");
   assert.ok(policeCar && sportsCar, "Mission 06 must have POLICE_CAR and SPORTS_CAR");
+  const m6ExitId = Object.keys(eng.state.zones).find((zId) => eng.state.zones[zId].isExit);
+  assert.ok(m6ExitId, "Mission 06 must have an exit zone");
 
   // Enter police car with Phil
   eng.state.survivors.phil.zoneId = policeCar.zoneId;
@@ -519,8 +532,8 @@ test("15. Vehicles: enter/exit, passenger friendly-fire immunity, DRIVE_RAM prio
   assert.equal(blockedMove.ok, false, "Walking MOVE must be blocked while in vehicle");
 
   // Ranged friendly fire excludes passenger Phil inside vehicle (move Doug & Amy elsewhere first)
-  eng.state.survivors.doug.zoneId = "m6_highway_exit";
-  eng.state.survivors.amy.zoneId = "m6_highway_exit";
+  eng.state.survivors.doug.zoneId = m6ExitId;
+  eng.state.survivors.amy.zoneId = m6ExitId;
   eng.state.survivors.phil.turnDone = true;
   eng.state.activeLocked = false;
   eng.state.activeSurvivorId = "josh";
@@ -542,7 +555,7 @@ test("15. Vehicles: enter/exit, passenger friendly-fire immunity, DRIVE_RAM prio
   eng.state.activeSurvivorId = "phil";
   eng.state.inspectedSurvivorId = "phil";
   eng.state.survivors.amy.zoneId = policeCar.zoneId;
-  eng.state.survivors.josh.zoneId = "m6_highway_exit"; // move Josh out of destZoneId
+  eng.state.survivors.josh.zoneId = m6ExitId; // move Josh out of destZoneId
   eng.spawnEnemies("walker", 1, destZoneId, { isNewSpawn: false });
   const ramRes = eng.dispatch({ type: "DRIVE_RAM", targetZoneId: destZoneId });
   assert.equal(ramRes.ok, true);
@@ -579,9 +592,9 @@ test("15. Vehicles: enter/exit, passenger friendly-fire immunity, DRIVE_RAM prio
 
   // Fill 6 cargo items, move policeCar to exit, put all alive survivors inside -> CARGO_EXTRACTED victory!
   policeCar.cargoItems = ["canned_food", "canned_food", "rice", "rice", "water", "water"];
-  policeCar.zoneId = "m6_highway_exit";
+  policeCar.zoneId = m6ExitId;
   for (const s of Object.values(eng.state.survivors)) {
-    s.zoneId = "m6_highway_exit";
+    s.zoneId = m6ExitId;
     if (s.id !== "phil") {
       s.inVehicleId = policeCar.id;
       policeCar.passengers.push(s.id);
@@ -596,7 +609,7 @@ test("15. Vehicles: enter/exit, passenger friendly-fire immunity, DRIVE_RAM prio
 // 16. Expanded Victory Conditions: ANY_SURVIVOR_DANGER_LEVEL, ALL_AT_CLEARED_SPAWN, OCCUPY_AND_CLEAR_ZONE, FOOD_REQUIREMENTS_MET
 test("16. Expanded victory conditions: ANY_SURVIVOR_DANGER_LEVEL, ALL_AT_CLEARED_SPAWN, OCCUPY_AND_CLEAR_ZONE, FOOD_REQUIREMENTS_MET", () => {
   // Mission 03: ANY_SURVIVOR_DANGER_LEVEL (RED >= 43 XP)
-  const engM3 = new CoreEngine(gameData, { seed: 30, mission: missionsById.mission_03 });
+  const engM3 = new CoreEngine(gameData, { seed: 30, mission: missionsById.mission_03, tileDefinitions });
   engM3.state.survivors.phil.xp = 42;
   engM3.checkVictoryOrDefeat();
   assert.equal(engM3.state.phase, "PLAYER_PHASE");
@@ -605,7 +618,7 @@ test("16. Expanded victory conditions: ANY_SURVIVOR_DANGER_LEVEL, ALL_AT_CLEARED
   assert.equal(engM3.state.phase, "VICTORY", "Mission 03 must win when any alive survivor reaches RED");
 
   // Mission 04: ALL_OBJECTIVES_COLLECTED + ALL_AT_CLEARED_SPAWN
-  const engM4 = new CoreEngine(gameData, { seed: 31, mission: missionsById.mission_04 });
+  const engM4 = new CoreEngine(gameData, { seed: 31, mission: missionsById.mission_04, tileDefinitions });
   for (const z of Object.values(engM4.state.zones)) z.objectives = [];
   engM4.state.enemies = [];
   const spawnId = Object.keys(engM4.state.zones).find((zId) => engM4.state.zones[zId].spawnPoint);
@@ -613,17 +626,21 @@ test("16. Expanded victory conditions: ANY_SURVIVOR_DANGER_LEVEL, ALL_AT_CLEARED
   engM4.checkVictoryOrDefeat();
   assert.equal(engM4.state.phase, "VICTORY", "Mission 04 must win when all survivors are at a cleared spawn point");
 
-  // Mission 08: OCCUPY_AND_CLEAR_ZONE (zone_bunker)
-  const engM8 = new CoreEngine(gameData, { seed: 32, mission: missionsById.mission_08 });
+  // Mission 08: OCCUPY_AND_CLEAR_ZONE
+  const engM8 = new CoreEngine(gameData, { seed: 32, mission: missionsById.mission_08, tileDefinitions });
   engM8.state.enemies = [];
-  engM8.state.survivors.phil.zoneId = "zone_bunker";
+  const targetZoneId = engM8.gameData.scenario.targetZoneId;
+  assert.ok(targetZoneId && engM8.state.zones[targetZoneId], "Mission 08 must have valid targetZoneId");
+  engM8.state.survivors.phil.zoneId = targetZoneId;
   engM8.checkVictoryOrDefeat();
-  assert.equal(engM8.state.phase, "VICTORY", "Mission 08 must win when zone_bunker is occupied and clear");
+  assert.equal(engM8.state.phase, "VICTORY", "Mission 08 must win when targetZoneId is occupied and clear");
 
   // Mission 01: ALL_OBJECTIVES_COLLECTED + FOOD_REQUIREMENTS_MET + ALL_EXTRACTED
-  const engM1 = new CoreEngine(gameData, { seed: 33, mission: missionsById.mission_01 });
+  const engM1 = new CoreEngine(gameData, { seed: 33, mission: missionsById.mission_01, tileDefinitions });
+  const m1ExitId = Object.keys(engM1.state.zones).find((zId) => engM1.state.zones[zId].isExit);
+  assert.ok(m1ExitId, "Mission 01 must have an exit zone");
   for (const z of Object.values(engM1.state.zones)) z.objectives = [];
-  for (const s of Object.values(engM1.state.survivors)) s.zoneId = "m1_exit_plaza";
+  for (const s of Object.values(engM1.state.survivors)) s.zoneId = m1ExitId;
   engM1.checkVictoryOrDefeat();
   assert.equal(engM1.state.phase, "PLAYER_PHASE", "Mission 01 must NOT win before required food items are held");
   engM1.state.survivors.phil.slots[2] = { itemId: "canned_food", needsReload: false };
@@ -645,5 +662,389 @@ test("17. Zero-hardcoding guard: js/core/ contains 0 hardcoded equipment, enemy,
   }
 });
 
+// 18. Rotation math (0/90/180/270) & pointInPolygon consistency
+test("18. Rotation math (0/90/180/270) & pointInPolygon consistency", () => {
+  assert.deepEqual(rotatePoint(0.2, 0.3, 0), [0.2, 0.3]);
+  assert.deepEqual(rotatePoint(0.2, 0.3, 90), [0.7, 0.2]);
+  assert.deepEqual(rotatePoint(0.2, 0.3, 180), [0.8, 0.7]);
+  assert.deepEqual(rotatePoint(0.2, 0.3, 270), [0.3, 0.8]);
+
+  // 4x90 degrees returns to original point
+  let pt = [0.15, 0.85];
+  for (let i = 0; i < 4; i++) pt = rotatePoint(pt[0], pt[1], 90);
+  assert.deepEqual(pt, [0.15, 0.85]);
+
+  // rotateEdgePort: N->E [a,b], E->S [1-b,1-a], S->W [a,b], W->N [1-b,1-a]
+  const nPort = { side: "N", span: [0.25, 0.75], portType: "STREET" };
+  assert.deepEqual(rotateEdgePort(nPort, 90), { side: "E", span: [0.25, 0.75], portType: "STREET" });
+  const ePort = { side: "E", span: [0.1, 0.4], portType: "BUILDING_OPEN" };
+  assert.deepEqual(rotateEdgePort(ePort, 90), { side: "S", span: [0.6, 0.9], portType: "BUILDING_OPEN" });
+  const sPort = { side: "S", span: [0.1, 0.4], portType: "STREET" };
+  assert.deepEqual(rotateEdgePort(sPort, 90), { side: "W", span: [0.1, 0.4], portType: "STREET" });
+  const wPort = { side: "W", span: [0.1, 0.4], portType: "STREET" };
+  assert.deepEqual(rotateEdgePort(wPort, 90), { side: "N", span: [0.6, 0.9], portType: "STREET" });
+
+  // pointInPolygon on concave L-shaped polygon
+  const lPoly = [
+    [0, 0],
+    [100, 0],
+    [100, 100],
+    [40, 100],
+    [40, 40],
+    [0, 40],
+  ];
+  assert.equal(pointInPolygon(50, 20, lPoly), true);
+  assert.equal(pointInPolygon(70, 70, lPoly), true);
+  assert.equal(pointInPolygon(20, 70, lPoly), false, "Concave cutout must be outside L-polygon");
+  assert.equal(pointInPolygon(120, 50, lPoly), false);
+});
+
+// 19. TileAssembler.buildBoard() cross-tile edgePorts auto-stitching, WALL isolation, & multi-tile buildingId merge
+test("19. TileAssembler.buildBoard() cross-tile edgePorts auto-stitching, WALL isolation, & multi-tile buildingId merge", () => {
+  const synthDefs = {
+    tileSize: 480,
+    tiles: {
+      T_A: {
+        zones: [
+          {
+            localId: "road",
+            name: "Road A",
+            type: "OUTDOOR",
+            localBuildingId: null,
+            polygon: [[0, 0], [1, 0], [1, 0.25], [0, 0.25]],
+            edgePorts: [{ side: "E", span: [0, 0.25], portType: "STREET" }],
+          },
+          {
+            localId: "room",
+            name: "Room A",
+            type: "INDOOR",
+            localBuildingId: "b1",
+            polygon: [[0, 0.3], [1, 0.3], [1, 0.7], [0, 0.7]],
+            edgePorts: [{ side: "E", span: [0.3, 0.7], portType: "BUILDING_OPEN" }],
+          },
+          {
+            localId: "vault",
+            name: "Vault A",
+            type: "INDOOR",
+            localBuildingId: "b2",
+            polygon: [[0, 0.7], [1, 0.7], [1, 1], [0, 1]],
+            edgePorts: [{ side: "E", span: [0.7, 1], portType: "WALL" }],
+          },
+        ],
+        internalLinks: [],
+      },
+      T_B: {
+        zones: [
+          {
+            localId: "road",
+            name: "Road B",
+            type: "OUTDOOR",
+            localBuildingId: null,
+            polygon: [[0, 0], [1, 0], [1, 0.25], [0, 0.25]],
+            edgePorts: [{ side: "W", span: [0, 0.25], portType: "STREET" }],
+          },
+          {
+            localId: "room",
+            name: "Room B",
+            type: "INDOOR",
+            localBuildingId: "b1",
+            polygon: [[0, 0.3], [1, 0.3], [1, 0.7], [0, 0.7]],
+            edgePorts: [{ side: "W", span: [0.3, 0.7], portType: "BUILDING_OPEN" }],
+          },
+          {
+            localId: "vault",
+            name: "Vault B",
+            type: "INDOOR",
+            localBuildingId: "b2",
+            polygon: [[0, 0.7], [1, 0.7], [1, 1], [0, 1]],
+            edgePorts: [{ side: "W", span: [0.7, 1], portType: "WALL" }],
+          },
+        ],
+        internalLinks: [],
+      },
+    },
+  };
+
+  const board = TileAssembler.buildBoard(synthDefs, {
+    boardLayout: [
+      { tileId: "T_A", col: 0, row: 0, rotation: 0 },
+      { tileId: "T_B", col: 1, row: 0, rotation: 0 },
+    ],
+  });
+
+  const hasLink = (a, b) =>
+    board.links.some((l) => (l.from === a && l.to === b) || (l.from === b && l.to === a));
+
+  assert.equal(hasLink("t_0_0_road", "t_1_0_road"), true, "STREET ports must auto-stitch");
+  assert.equal(hasLink("t_0_0_room", "t_1_0_room"), true, "BUILDING_OPEN ports must auto-stitch");
+  assert.equal(hasLink("t_0_0_vault", "t_1_0_vault"), false, "WALL ports must stay isolated");
+  assert.equal(
+    board.zones.t_0_0_room.buildingId,
+    board.zones.t_1_0_room.buildingId,
+    "BUILDING_OPEN stitching must merge both rooms into one shared buildingId"
+  );
+  assert.notEqual(
+    board.zones.t_0_0_vault.buildingId,
+    board.zones.t_1_0_vault.buildingId,
+    "WALL-separated vaults must keep distinct buildingIds"
+  );
+  assert.deepEqual(board.worldBounds, { width: 960, height: 480, cols: 2, rows: 1, tileSize: 480 });
+});
+
+// 20. All 10 missions in missions_01_10.json assemble cleanly with 100% BFS graph connectivity
+test("20. All 10 missions in missions_01_10.json assemble cleanly with 100% BFS graph connectivity", () => {
+  assert.equal(missionsPack.missions.length, 10);
+  for (const m of missionsPack.missions) {
+    const board = TileAssembler.buildBoard(tileDefinitions, m);
+    const zoneIds = Object.keys(board.zones);
+    assert.ok(zoneIds.length >= 20, `${m.id} should assemble full tile zones (got ${zoneIds.length})`);
+
+    // Build undirected adjacency across all links (OPEN + DOOR)
+    const adj = new Map(zoneIds.map((z) => [z, []]));
+    for (const l of board.links) {
+      if (adj.has(l.from) && adj.has(l.to)) {
+        adj.get(l.from).push(l.to);
+        adj.get(l.to).push(l.from);
+      }
+    }
+
+    const visited = new Set([zoneIds[0]]);
+    const queue = [zoneIds[0]];
+    while (queue.length > 0) {
+      const cur = queue.shift();
+      for (const nxt of adj.get(cur) || []) {
+        if (!visited.has(nxt)) {
+          visited.add(nxt);
+          queue.push(nxt);
+        }
+      }
+    }
+    assert.equal(
+      visited.size,
+      zoneIds.length,
+      `${m.id} must have 100% BFS connectivity (${visited.size}/${zoneIds.length} reachable)`
+    );
+  }
+});
+
+// 21. 28-zombie Horde Ring Scatter (computeHordeScatterPositions) & QA_SPAWN_HORDE
+test("21. 28-zombie Horde Ring Scatter: all 28 points strictly inside polygon & surrounding inner survivor core", () => {
+  // Rectangular room
+  const rectPoly = [[0, 0], [200, 0], [200, 160], [0, 160]];
+  const center = { x: 100, y: 80 };
+  const pts = computeHordeScatterPositions(rectPoly, center, 28, true);
+  assert.equal(pts.length, 28);
+  for (const p of pts) {
+    assert.equal(pointInPolygon(p.x, p.y, rectPoly), true, `Point (${p.x},${p.y}) must be strictly inside rectPoly`);
+    const dist = Math.hypot(p.x - center.x, p.y - center.y);
+    assert.ok(dist > 25, `When hasSurvivors=true, zombie point (${p.x},${p.y}) must leave inner core clear (dist=${dist})`);
+  }
+
+  // Concave L-shaped room (like 3B room_garage)
+  const garagePoly = [
+    [163.2, 144],
+    [480, 144],
+    [480, 480],
+    [220.8, 480],
+    [220.8, 345.6],
+    [163.2, 345.6],
+  ];
+  const garagePts = computeHordeScatterPositions(garagePoly, null, 30, true);
+  assert.equal(garagePts.length, 30);
+  for (const p of garagePts) {
+    assert.equal(pointInPolygon(p.x, p.y, garagePoly), true, `Point (${p.x},${p.y}) must be inside concave L-shaped garage`);
+  }
+
+  // QA_SPAWN_HORDE action spawns 28 enemies in active survivor zone
+  const eng = new CoreEngine(gameData, { seed: 40 });
+  eng.state.enemies = [];
+  const hordeRes = eng.dispatch({ type: "QA_SPAWN_HORDE", zoneId: "zone_safehouse", enemyId: "walker", count: 28 });
+  assert.equal(hordeRes.ok, true);
+  assert.equal(eng.state.enemies.filter((e) => e.zoneId === "zone_safehouse").length, 28);
+});
+
+// 22. Companion 0 AP inspection vs UNLOCK_REORGANIZE (1 AP unlock -> multiple free swaps & same-zone trades)
+test("22. Companion 0 AP inspection vs UNLOCK_REORGANIZE (1 AP unlock -> multiple free swaps & same-zone trades)", () => {
+  const eng = new CoreEngine(gameData, { seed: 41 });
+  const phil = eng.state.survivors.phil;
+  const josh = eng.state.survivors.josh;
+  const startAp = phil.resources.ap;
+
+  // 0 AP inspection of teammates
+  assert.equal(eng.dispatch({ type: "INSPECT_SURVIVOR", survivorId: "josh" }).ok, true);
+  assert.equal(eng.state.inspectedSurvivorId, "josh");
+  assert.equal(phil.resources.ap, startAp, "Inspecting teammate costs 0 AP");
+  assert.equal(eng.dispatch({ type: "RETURN_TO_ACTIVE" }).ok, true);
+
+  // Unlock reorganize (1 AP)
+  const unlockRes = eng.dispatch({ type: "UNLOCK_REORGANIZE" });
+  assert.equal(unlockRes.ok, true);
+  assert.equal(unlockRes.apSpent, 1);
+  assert.equal(phil.resources.ap, startAp - 1);
+  assert.equal(phil.reorganizeSessionActive, true);
+
+  // Multiple swaps & same-zone trades cost 0 extra AP!
+  const swap1 = eng.dispatch({ type: "REORGANIZE_OR_TRADE", fromSlot: 0, toSlot: 1 });
+  assert.equal(swap1.ok, true);
+  assert.equal(swap1.apSpent, 0);
+  assert.equal(phil.resources.ap, startAp - 1);
+  assert.equal(phil.slots[1]?.itemId, "pistol");
+
+  const trade1 = eng.dispatch({ type: "REORGANIZE_OR_TRADE", targetSurvivorId: "josh", fromSlot: 1, toSlot: 0 });
+  assert.equal(trade1.ok, true);
+  assert.equal(trade1.apSpent, 0);
+  assert.equal(phil.resources.ap, startAp - 1, "Same-zone trade inside unlocked session costs 0 extra AP");
+  assert.equal(phil.slots[1]?.itemId, "fire_axe");
+  assert.equal(josh.slots[0]?.itemId, "pistol");
+
+  // Lock reorganize
+  assert.equal(eng.dispatch({ type: "LOCK_REORGANIZE" }).ok, true);
+  assert.equal(phil.reorganizeSessionActive, false);
+
+  // Search grants 0 AP free UNLOCK_REORGANIZE
+  eng.state.enemies = [];
+  const apBeforeSearch = phil.resources.ap;
+  assert.equal(eng.dispatch({ type: "SEARCH" }).ok, true);
+  assert.equal(phil.freeReorganizeAvailable, true);
+  const freeUnlock = eng.dispatch({ type: "UNLOCK_REORGANIZE" });
+  assert.equal(freeUnlock.ok, true);
+  assert.equal(freeUnlock.apSpent, 0, "UNLOCK_REORGANIZE after SEARCH must cost 0 AP");
+  assert.equal(phil.resources.ap, apBeforeSearch - 1);
+});
+
+// 23. Orange (19 XP, 2-choose-1) & Red (43 XP, 3-choose-1) CHOOSE_LEVEL_SKILL decision & passive activation
+test("23. Orange (19 XP, 2-choose-1) & Red (43 XP, 3-choose-1) CHOOSE_LEVEL_SKILL decision & passive activation", () => {
+  const customData = JSON.parse(JSON.stringify(gameData));
+  // Put EXTRA_BAG_SLOT (ADD_SLOT) in Phil's ORANGE choices to test ADD_SLOT passive too
+  customData.survivors.phil.skills.ORANGE = ["EXTRA_BAG_SLOT", "FREE_SEARCH_ACTION"];
+  const eng = new CoreEngine(customData, { seed: 42 });
+  const phil = eng.state.survivors.phil;
+
+  // Gain 7 XP -> YELLOW auto-grants PLUS_1_ACTION (MOD_AP -> maxAp 4) without blocking decision
+  eng.dispatch({ type: "QA_ADD_XP", survivorId: "phil", amount: 7 });
+  assert.equal(eng.state.pendingDecision, null, "Single-option YELLOW tier must auto-resolve");
+  assert.equal(phil.resources.maxAp, 4, "YELLOW PLUS_1_ACTION must increase maxAp to 4");
+
+  // Gain 12 more XP (total 19 XP) -> ORANGE 2-choose-1 pendingDecision
+  eng.dispatch({ type: "QA_ADD_XP", survivorId: "phil", amount: 12 });
+  assert.equal(eng.state.pendingDecision?.type, "CHOOSE_LEVEL_SKILL");
+  assert.equal(eng.state.pendingDecision?.tierId, "ORANGE");
+  assert.deepEqual(eng.state.pendingDecision?.skillIds, ["EXTRA_BAG_SLOT", "FREE_SEARCH_ACTION"]);
+
+  // Before choosing, neither ORANGE skill is active
+  const beforeUnlocked = getSurvivorUnlockedEffects(phil, customData).map((e) => e.id);
+  assert.equal(beforeUnlocked.includes("EXTRA_BAG_SLOT"), false);
+  assert.equal(beforeUnlocked.includes("FREE_SEARCH_ACTION"), false);
+
+  // Choose EXTRA_BAG_SLOT -> adds 1 BAG slot immediately
+  const slotsBefore = phil.slots.length;
+  const pickOrange = eng.dispatch({ type: "RESOLVE_SKILL_CHOICE", skillId: "EXTRA_BAG_SLOT" });
+  assert.equal(pickOrange.ok, true);
+  assert.equal(eng.state.pendingDecision, null);
+  assert.equal(phil.slots.length, slotsBefore + 1, "ADD_SLOT passive must append 1 slot immediately");
+  assert.ok(phil.chosenSkills.includes("EXTRA_BAG_SLOT"));
+  assert.equal(
+    getSurvivorUnlockedEffects(phil, customData).some((e) => e.id === "FREE_SEARCH_ACTION"),
+    false,
+    "Unchosen ORANGE skill must stay locked"
+  );
+
+  // Gain 24 more XP (total 43 XP) -> RED 3-choose-1 pendingDecision
+  eng.dispatch({ type: "QA_ADD_XP", survivorId: "phil", amount: 24 });
+  assert.equal(eng.state.pendingDecision?.type, "CHOOSE_LEVEL_SKILL");
+  assert.equal(eng.state.pendingDecision?.tierId, "RED");
+  assert.equal(eng.state.pendingDecision?.skillIds.length, 3);
+  const pickRed = eng.dispatch({ type: "RESOLVE_SKILL_CHOICE", skillId: "BORN_LEADER" });
+  assert.equal(pickRed.ok, true);
+  assert.ok(phil.chosenSkills.includes("BORN_LEADER"));
+  assert.equal(
+    getSurvivorUnlockedEffects(phil, customData).some((e) => e.id === "BORN_LEADER"),
+    true
+  );
+});
+
+// 24. Active skills (USE_SKILL: HEAL_WOUND, GRANT_ACTION, MAKE_HIGHEST_NOISE, CLOSE_DOOR)
+test("24. Active skills (USE_SKILL: HEAL_WOUND, GRANT_ACTION, MAKE_HIGHEST_NOISE, CLOSE_DOOR)", () => {
+  const customData = JSON.parse(JSON.stringify(gameData));
+  customData.survivors.phil.skills.BLUE = ["MEDIC"];
+  customData.survivors.josh.skills.BLUE = ["BORN_LEADER"];
+  customData.survivors.doug.skills.BLUE = ["TAUNT"];
+  customData.survivors.amy.skills.BLUE = ["LOCK_DOOR"];
+
+  const eng = new CoreEngine(customData, { seed: 43 });
+  eng.state.enemies = [];
+
+  // 1) HEAL_WOUND (MEDIC): Phil heals 1 wound on Josh in same zone (1/turn)
+  eng.state.survivors.josh.slots[2] = { itemId: customData.rules.woundItemId, needsReload: false };
+  const healRes = eng.dispatch({ type: "USE_SKILL", effectId: "MEDIC", targetSurvivorId: "josh" });
+  assert.equal(healRes.ok, true);
+  assert.equal(countSurvivorWounds(eng.state.survivors.josh, customData), 0);
+  // 2nd use same turn blocked
+  eng.state.survivors.josh.slots[2] = { itemId: customData.rules.woundItemId, needsReload: false };
+  const healAgain = eng.dispatch({ type: "USE_SKILL", effectId: "MEDIC", targetSurvivorId: "josh" });
+  assert.equal(healAgain.ok, false, "HEAL_WOUND must enforce 1/turn limit");
+
+  // 2) GRANT_ACTION (BORN_LEADER): Josh grants +1 AP to Phil (also reactivates Phil's turnDone=false)
+  eng.dispatch({ type: "END_SURVIVOR_TURN" }); // advances to josh
+  const philApBefore = eng.state.survivors.phil.resources.ap;
+  const grantRes = eng.dispatch({ type: "USE_SKILL", effectId: "BORN_LEADER", targetSurvivorId: "phil" });
+  assert.equal(grantRes.ok, true);
+  assert.equal(eng.state.survivors.phil.resources.ap, philApBefore + 1);
+  assert.equal(eng.state.survivors.phil.turnDone, false);
+
+  // 3) MAKE_HIGHEST_NOISE (TAUNT): Doug sets safehouse noise strictly higher than helipad's 5 noise
+  eng.dispatch({ type: "END_SURVIVOR_TURN" });
+  eng.dispatch({ type: "SELECT_SURVIVOR", survivorId: "doug" });
+  eng.state.zones.zone_helipad.noiseTokens = 5;
+  const tauntRes = eng.dispatch({ type: "USE_SKILL", effectId: "TAUNT" });
+  assert.equal(tauntRes.ok, true);
+  assert.ok(
+    eng.getZoneNoise("zone_safehouse") > eng.getZoneNoise("zone_helipad"),
+    "MAKE_HIGHEST_NOISE must make current zone strictly loudest"
+  );
+
+  // 4) CLOSE_DOOR (LOCK_DOOR): Amy closes an open door, setting hasBeenOpened: true
+  eng.dispatch({ type: "END_SURVIVOR_TURN" });
+  eng.dispatch({ type: "SELECT_SURVIVOR", survivorId: "amy" });
+  const doorIdx = eng.state.links.findIndex((l) => l.type === "DOOR");
+  eng.state.links[doorIdx].isOpen = true;
+  eng.state.links[doorIdx].hasBeenOpened = false;
+  const amyApBefore = eng.state.survivors.amy.resources.ap;
+  const closeRes = eng.dispatch({ type: "USE_SKILL", effectId: "LOCK_DOOR", linkIndex: doorIdx });
+  assert.equal(closeRes.ok, true);
+  assert.equal(eng.state.links[doorIdx].isOpen, false);
+  assert.equal(eng.state.links[doorIdx].hasBeenOpened, true, "Closed door must keep hasBeenOpened=true so no respawn on reopen");
+  assert.equal(eng.state.survivors.amy.resources.ap, amyApBefore - 1);
+});
+
+// 25. exportSaveState() / importSaveState() full round-trip fidelity
+test("25. exportSaveState() / importSaveState() full round-trip fidelity (decks, AP, chosenSkills, pendingDecision)", () => {
+  const engA = new CoreEngine(gameData, { seed: 44 });
+  engA.dispatch({ type: "MOVE", targetZoneId: "zone_crossroad" });
+  engA.dispatch({ type: "QA_ADD_XP", survivorId: "phil", amount: 19 }); // triggers ORANGE CHOOSE_LEVEL_SKILL
+  assert.equal(engA.state.pendingDecision?.type, "CHOOSE_LEVEL_SKILL");
+
+  const rawJson = JSON.stringify(engA.exportSaveState());
+  const parsed = JSON.parse(rawJson);
+  assert.equal(parsed.version, 2);
+
+  // Restore into a brand-new engine instance
+  const engB = new CoreEngine(gameData, { seed: 999 });
+  const importRes = engB.importSaveState(parsed);
+  assert.equal(importRes.ok, true);
+  assert.equal(engB.state.survivors.phil.zoneId, "zone_crossroad");
+  assert.equal(engB.state.survivors.phil.xp, 19);
+  assert.equal(engB.state.survivors.phil.resources.ap, engA.state.survivors.phil.resources.ap);
+  assert.equal(engB.state.searchDeck.length, engA.state.searchDeck.length);
+  assert.equal(engB.state.spawnDeck.length, engA.state.spawnDeck.length);
+  assert.equal(engB.state.pendingDecision?.type, "CHOOSE_LEVEL_SKILL");
+
+  // Resolve pendingDecision on restored engine and verify chosenSkills updates cleanly
+  const res = engB.dispatch({ type: "RESOLVE_SKILL_CHOICE", skillId: "PLUS_1_PIP_RANGED" });
+  assert.equal(res.ok, true);
+  assert.ok(engB.state.survivors.phil.chosenSkills.includes("PLUS_1_PIP_RANGED"));
+});
+
 console.log(`\n🎉 All ${passed} test suites completed!`);
+
 

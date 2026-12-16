@@ -5,7 +5,12 @@
  * ZERO hardcoded equipment, enemy, or skill IDs.
  */
 
-import { getAllAdjacentLinks, getOpenNeighbors, getZoneDistance } from "./ai_pathfinding.js";
+import {
+  computeZoneNoise,
+  getAllAdjacentLinks,
+  getOpenNeighbors,
+  getZoneDistance,
+} from "./ai_pathfinding.js";
 
 const WEAPON_CATEGORIES = new Set(["MELEE", "RANGED", "DUAL_MODE_WEAPON", "CONSUMABLE_WEAPON"]);
 
@@ -32,18 +37,27 @@ export function getTeamHighestDangerLevel(state, gameData) {
 
 /**
  * Returns all unlocked effect definitions for a survivor:
- * - Skills unlocked by XP danger tier
+ * - Skills unlocked by XP danger tier (single-option tiers auto-grant; multi-option tiers require chosenSkills)
  * - Equipment attachment combinations (e.g., item with combineTargetId + grantEffectId when paired)
  */
 export function getSurvivorUnlockedEffects(survivor, gameData) {
   const effects = [];
   const levels = gameData.dangerLevels || [];
+  const chosenSet = new Set(Array.isArray(survivor.chosenSkills) ? survivor.chosenSkills : []);
   for (const lvl of levels) {
     if (survivor.xp >= lvl.minXp) {
       const skillIds = survivor.skills?.[lvl.id] || [];
-      for (const sId of skillIds) {
-        const eff = gameData.effects?.[sId];
-        if (eff) effects.push({ id: sId, ...eff });
+      if (skillIds.length <= 1) {
+        for (const sId of skillIds) {
+          const eff = gameData.effects?.[sId];
+          if (eff) effects.push({ id: sId, ...eff });
+        }
+      } else {
+        for (const sId of skillIds) {
+          if (!chosenSet.has(sId)) continue;
+          const eff = gameData.effects?.[sId];
+          if (eff) effects.push({ id: sId, ...eff });
+        }
       }
     }
   }
@@ -363,6 +377,7 @@ export function resolveSearch(state, gameData, survivor, callbacks) {
   for (const itemId of drawnItems) {
     callbacks.giveItemToSurvivor(survivor.id, itemId);
   }
+  survivor.freeReorganizeAvailable = true;
 
   return { ok: true, drawnItems, ambushed };
 }
@@ -513,18 +528,22 @@ export function resolveReorganizeOrTrade(state, gameData, survivor, action, logF
     }
   }
 
-  const costRes = consumeActionCost(survivor, gameData, "REORGANIZE_OR_TRADE", apCost);
-  if (!costRes.ok) return costRes;
+  let apSpent = 0;
+  if (!survivor.reorganizeSessionActive) {
+    const costRes = consumeActionCost(survivor, gameData, "REORGANIZE_OR_TRADE", apCost);
+    if (!costRes.ok) return costRes;
+    apSpent = costRes.apSpent;
+  }
 
   survivor.slots[fromSlot] = itemTo;
   target.slots[toSlot] = itemFrom;
 
   if (target.id === survivor.id) {
-    logFn(`${survivor.name} 整理裝備槽位（槽 ${fromSlot + 1} ⇄ 槽 ${toSlot + 1}）。`);
+    logFn(`${survivor.name} 整理裝備槽位（槽 ${fromSlot + 1} ⇄ 槽 ${toSlot + 1}）${survivor.reorganizeSessionActive ? "（已解鎖整理 0 AP）" : ""}。`);
   } else {
-    logFn(`${survivor.name} 與 ${target.name} 交換了裝備。`);
+    logFn(`${survivor.name} 與 ${target.name} 交換了裝備${survivor.reorganizeSessionActive ? "（已解鎖交易 0 AP）" : ""}。`);
   }
-  return { ok: true };
+  return { ok: true, apSpent };
 }
 
 export function resolveDiscardItem(state, gameData, survivor, slotIndex, logFn) {
@@ -773,4 +792,147 @@ export function resolveUnloadCargo(state, gameData, survivor, vehicleId, cargoIn
   callbacks.giveItemToSurvivor(survivor.id, itemId);
   return { ok: true, vehicleId: vehicle.id, itemId };
 }
+
+/**
+ * Pure data-driven active skill execution dispatched by `gameData.effects[effectId].type`.
+ * Supports: MAKE_HIGHEST_NOISE, GRANT_ACTION, HEAL_WOUND, CLOSE_DOOR.
+ */
+export function resolveUseSkill(state, gameData, survivor, action, callbacks) {
+  const { effectId, targetSurvivorId, linkIndex } = action;
+  if (!effectId) return { ok: false, reason: "未指定技能 ID" };
+
+  const unlocked = getSurvivorUnlockedEffects(survivor, gameData);
+  const eff = unlocked.find((e) => e.id === effectId);
+  if (!eff) {
+    return { ok: false, reason: "生還者尚未解鎖此技能" };
+  }
+
+  if (typeof eff.usesPerTurn === "number") {
+    const used = survivor.turnSkillUses?.[effectId] || 0;
+    if (used >= eff.usesPerTurn) {
+      return { ok: false, reason: `本回合已達【${eff.label || effectId}】使用上限` };
+    }
+  }
+
+  const recordTurnUse = () => {
+    if (!survivor.turnSkillUses) survivor.turnSkillUses = {};
+    survivor.turnSkillUses[effectId] = (survivor.turnSkillUses[effectId] || 0) + 1;
+  };
+
+  if (eff.type === "MAKE_HIGHEST_NOISE") {
+    const apCost = eff.apCost ?? 0;
+    if (apCost > 0) {
+      const costRes = consumeActionCost(survivor, gameData, "USE_SKILL", apCost);
+      if (!costRes.ok) return costRes;
+    }
+    let maxOtherNoise = 0;
+    for (const zId of Object.keys(state.zones)) {
+      if (zId === survivor.zoneId) continue;
+      if (state.zones[zId].status !== "ACTIVE") continue;
+      const n = computeZoneNoise(state, gameData, zId, getEffectsByType);
+      if (n > maxOtherNoise) maxOtherNoise = n;
+    }
+    const currNoise = computeZoneNoise(state, gameData, survivor.zoneId, getEffectsByType);
+    const needed = currNoise <= maxOtherNoise ? maxOtherNoise - currNoise + 1 : 0;
+    if (needed > 0) {
+      state.zones[survivor.zoneId].noiseTokens =
+        (state.zones[survivor.zoneId].noiseTokens || 0) + needed;
+    }
+    recordTurnUse();
+    const finalNoise = computeZoneNoise(state, gameData, survivor.zoneId, getEffectsByType);
+    callbacks.log(
+      `📣 ${survivor.name} 發動【${eff.label || effectId}】，使【${state.zones[survivor.zoneId].name}】成為全場最高噪音區（噪音 ${finalNoise}）！`
+    );
+    return { ok: true, effectType: eff.type, noise: finalNoise };
+  }
+
+  if (eff.type === "GRANT_ACTION") {
+    const target = state.survivors[targetSurvivorId];
+    if (!target || !target.alive) {
+      return { ok: false, reason: "找不到有效的目標生還者" };
+    }
+    if (eff.target === "ALLY" && target.id === survivor.id) {
+      return { ok: false, reason: "此技能必須指定其他存活隊友" };
+    }
+    const apCost = eff.apCost ?? 0;
+    if (apCost > 0) {
+      const costRes = consumeActionCost(survivor, gameData, "USE_SKILL", apCost);
+      if (!costRes.ok) return costRes;
+    }
+    const bonusAp = eff.count || 1;
+    target.resources.ap += bonusAp;
+    if (target.turnDone) {
+      target.turnDone = false;
+    }
+    recordTurnUse();
+    callbacks.log(
+      `⭐ ${survivor.name} 發動【${eff.label || effectId}】，賦予 ${target.name} +${bonusAp} 額外行動（目前 ${target.resources.ap} AP）！`
+    );
+    return { ok: true, effectType: eff.type, targetSurvivorId: target.id, grantedAp: bonusAp };
+  }
+
+  if (eff.type === "HEAL_WOUND") {
+    const target = targetSurvivorId ? state.survivors[targetSurvivorId] : survivor;
+    if (!target || !target.alive) {
+      return { ok: false, reason: "找不到有效的治療目標" };
+    }
+    const [minR, maxR] = Array.isArray(eff.range) ? eff.range : [0, 0];
+    const dist = getZoneDistance(state, survivor.zoneId, target.zoneId, false);
+    if (!Number.isFinite(dist) || dist < minR || dist > maxR) {
+      return { ok: false, reason: `目標不在治療射程內（距離 ${dist}，允許 ${minR}..${maxR}）` };
+    }
+    const woundId = gameData.rules?.woundItemId || "WOUND";
+    const amount = eff.amount || 1;
+    let healed = 0;
+    for (let k = 0; k < amount; k++) {
+      const wIdx = target.slots.findIndex((s) => s && s.itemId === woundId);
+      if (wIdx !== -1) {
+        target.slots[wIdx] = null;
+        healed++;
+      } else if ((target.overflowWounds || 0) > 0) {
+        target.overflowWounds -= 1;
+        healed++;
+      }
+    }
+    if (healed === 0) {
+      return { ok: false, reason: `${target.name} 目前沒有可治療的傷害` };
+    }
+    const apCost = eff.apCost ?? 0;
+    if (apCost > 0) {
+      const costRes = consumeActionCost(survivor, gameData, "USE_SKILL", apCost);
+      if (!costRes.ok) return costRes;
+    }
+    recordTurnUse();
+    callbacks.log(
+      `🩹 ${survivor.name} 發動【${eff.label || effectId}】，為 ${target.name} 治療了 ${healed} 點傷害！`
+    );
+    return { ok: true, effectType: eff.type, targetSurvivorId: target.id, healed };
+  }
+
+  if (eff.type === "CLOSE_DOOR") {
+    const link = state.links[linkIndex];
+    if (!link) return { ok: false, reason: "無效的門禁連線" };
+    if (link.type !== "DOOR") return { ok: false, reason: "此連線非門禁" };
+    if (!link.isOpen) return { ok: false, reason: "此門目前已經關閉" };
+    if (link.from !== survivor.zoneId && link.to !== survivor.zoneId) {
+      return { ok: false, reason: "生還者未位於此門旁" };
+    }
+    const apCost = eff.apCost ?? 1;
+    if (apCost > 0) {
+      const costRes = consumeActionCost(survivor, gameData, "USE_SKILL", apCost);
+      if (!costRes.ok) return costRes;
+    }
+    link.isOpen = false;
+    link.hasBeenOpened = true;
+    recordTurnUse();
+    const otherZoneId = link.from === survivor.zoneId ? link.to : link.from;
+    callbacks.log(
+      `🔒 ${survivor.name} 發動【${eff.label || effectId}】，重新關閉通往【${state.zones[otherZoneId]?.name || otherZoneId}】的大門！`
+    );
+    return { ok: true, effectType: eff.type, linkIndex };
+  }
+
+  return { ok: false, reason: `不支援的主動技能類型：${eff.type}` };
+}
+
 

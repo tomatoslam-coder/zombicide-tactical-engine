@@ -1,0 +1,6598 @@
+{
+  "version": "2.0.0",
+  "tileSize": 480,
+  "tiles": {
+    "1B": {
+      "id": "1B",
+      "template": "L_TOP_RIGHT_3ROOM",
+      "zones": [
+        {
+          "localId": "street_nw",
+          "name": "西北街口",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0,
+              0
+            ],
+            [
+              0.25,
+              0
+            ],
+            [
+              0.25,
+              0.25
+            ],
+            [
+              0,
+              0.25
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "N",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            },
+            {
+              "side": "W",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_n",
+          "name": "北側街道",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": true,
+          "polygon": [
+            [
+              0.25,
+              0
+            ],
+            [
+              0.75,
+              0
+            ],
+            [
+              0.75,
+              0.25
+            ],
+            [
+              0.25,
+              0.25
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "N",
+              "span": [
+                0.25,
+                0.75
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_ne",
+          "name": "東北街口",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.75,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              0.25
+            ],
+            [
+              0.75,
+              0.25
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "N",
+              "span": [
+                0.75,
+                1
+              ],
+              "portType": "STREET"
+            },
+            {
+              "side": "E",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_e",
+          "name": "東側街道",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.75,
+              0.25
+            ],
+            [
+              1,
+              0.25
+            ],
+            [
+              1,
+              0.75
+            ],
+            [
+              0.75,
+              0.75
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "E",
+              "span": [
+                0.25,
+                0.75
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_se",
+          "name": "東南街口",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.75,
+              0.75
+            ],
+            [
+              1,
+              0.75
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0.75,
+              1
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "E",
+              "span": [
+                0.75,
+                1
+              ],
+              "portType": "STREET"
+            },
+            {
+              "side": "S",
+              "span": [
+                0.75,
+                1
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "room_n",
+          "name": "北側室內廳",
+          "type": "INDOOR",
+          "localBuildingId": "bldg_a",
+          "hasManhole": false,
+          "polygon": [
+            [
+              0,
+              0.3
+            ],
+            [
+              0.7,
+              0.3
+            ],
+            [
+              0.7,
+              0.65
+            ],
+            [
+              0,
+              0.65
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "W",
+              "span": [
+                0.3,
+                0.65
+              ],
+              "portType": "BUILDING_OPEN"
+            }
+          ]
+        },
+        {
+          "localId": "room_sw",
+          "name": "西南室內房",
+          "type": "INDOOR",
+          "localBuildingId": "bldg_a",
+          "hasManhole": false,
+          "polygon": [
+            [
+              0,
+              0.65
+            ],
+            [
+              0.35,
+              0.65
+            ],
+            [
+              0.35,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "W",
+              "span": [
+                0.65,
+                1
+              ],
+              "portType": "BUILDING_OPEN"
+            },
+            {
+              "side": "S",
+              "span": [
+                0,
+                0.35
+              ],
+              "portType": "BUILDING_OPEN"
+            }
+          ]
+        },
+        {
+          "localId": "room_se",
+          "name": "東南室內房",
+          "type": "INDOOR",
+          "localBuildingId": "bldg_a",
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.35,
+              0.65
+            ],
+            [
+              0.7,
+              0.65
+            ],
+            [
+              0.7,
+              1
+            ],
+            [
+              0.35,
+              1
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "S",
+              "span": [
+                0.35,
+                0.7
+              ],
+              "portType": "BUILDING_OPEN"
+            }
+          ]
+        }
+      ],
+      "internalLinks": [
+        {
+          "from": "street_nw",
+          "to": "street_n",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "street_n",
+          "to": "street_ne",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "street_ne",
+          "to": "street_e",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "street_e",
+          "to": "street_se",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "room_n",
+          "to": "room_sw",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "room_n",
+          "to": "room_se",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "room_n",
+          "to": "street_n",
+          "type": "DOOR",
+          "isOpen": false
+        },
+        {
+          "from": "room_se",
+          "to": "street_e",
+          "type": "DOOR",
+          "isOpen": false
+        }
+      ]
+    },
+    "1C": {
+      "id": "1C",
+      "template": "L_TOP_RIGHT_3ROOM",
+      "zones": [
+        {
+          "localId": "street_nw",
+          "name": "西北街口",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0,
+              0
+            ],
+            [
+              0.25,
+              0
+            ],
+            [
+              0.25,
+              0.25
+            ],
+            [
+              0,
+              0.25
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "N",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            },
+            {
+              "side": "W",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_n",
+          "name": "北側街道",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": true,
+          "polygon": [
+            [
+              0.25,
+              0
+            ],
+            [
+              0.75,
+              0
+            ],
+            [
+              0.75,
+              0.25
+            ],
+            [
+              0.25,
+              0.25
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "N",
+              "span": [
+                0.25,
+                0.75
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_ne",
+          "name": "東北街口",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.75,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              0.25
+            ],
+            [
+              0.75,
+              0.25
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "N",
+              "span": [
+                0.75,
+                1
+              ],
+              "portType": "STREET"
+            },
+            {
+              "side": "E",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_e",
+          "name": "東側街道",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.75,
+              0.25
+            ],
+            [
+              1,
+              0.25
+            ],
+            [
+              1,
+              0.75
+            ],
+            [
+              0.75,
+              0.75
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "E",
+              "span": [
+                0.25,
+                0.75
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_se",
+          "name": "東南街口",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.75,
+              0.75
+            ],
+            [
+              1,
+              0.75
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0.75,
+              1
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "E",
+              "span": [
+                0.75,
+                1
+              ],
+              "portType": "STREET"
+            },
+            {
+              "side": "S",
+              "span": [
+                0.75,
+                1
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "room_n",
+          "name": "北側室內廳",
+          "type": "INDOOR",
+          "localBuildingId": "bldg_a",
+          "hasManhole": false,
+          "polygon": [
+            [
+              0,
+              0.3
+            ],
+            [
+              0.7,
+              0.3
+            ],
+            [
+              0.7,
+              0.65
+            ],
+            [
+              0,
+              0.65
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "W",
+              "span": [
+                0.3,
+                0.65
+              ],
+              "portType": "BUILDING_OPEN"
+            }
+          ]
+        },
+        {
+          "localId": "room_sw",
+          "name": "西南室內房",
+          "type": "INDOOR",
+          "localBuildingId": "bldg_a",
+          "hasManhole": false,
+          "polygon": [
+            [
+              0,
+              0.65
+            ],
+            [
+              0.35,
+              0.65
+            ],
+            [
+              0.35,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "W",
+              "span": [
+                0.65,
+                1
+              ],
+              "portType": "BUILDING_OPEN"
+            },
+            {
+              "side": "S",
+              "span": [
+                0,
+                0.35
+              ],
+              "portType": "BUILDING_OPEN"
+            }
+          ]
+        },
+        {
+          "localId": "room_se",
+          "name": "東南室內房",
+          "type": "INDOOR",
+          "localBuildingId": "bldg_a",
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.35,
+              0.65
+            ],
+            [
+              0.7,
+              0.65
+            ],
+            [
+              0.7,
+              1
+            ],
+            [
+              0.35,
+              1
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "S",
+              "span": [
+                0.35,
+                0.7
+              ],
+              "portType": "BUILDING_OPEN"
+            }
+          ]
+        }
+      ],
+      "internalLinks": [
+        {
+          "from": "street_nw",
+          "to": "street_n",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "street_n",
+          "to": "street_ne",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "street_ne",
+          "to": "street_e",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "street_e",
+          "to": "street_se",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "room_n",
+          "to": "room_sw",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "room_n",
+          "to": "room_se",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "room_n",
+          "to": "street_n",
+          "type": "DOOR",
+          "isOpen": false
+        },
+        {
+          "from": "room_se",
+          "to": "street_e",
+          "type": "DOOR",
+          "isOpen": false
+        }
+      ]
+    },
+    "2B": {
+      "id": "2B",
+      "template": "L_TOP_RIGHT_4ROOM",
+      "zones": [
+        {
+          "localId": "street_nw",
+          "name": "西北街口",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0,
+              0
+            ],
+            [
+              0.25,
+              0
+            ],
+            [
+              0.25,
+              0.25
+            ],
+            [
+              0,
+              0.25
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "N",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            },
+            {
+              "side": "W",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_n",
+          "name": "北側街道",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": true,
+          "polygon": [
+            [
+              0.25,
+              0
+            ],
+            [
+              0.75,
+              0
+            ],
+            [
+              0.75,
+              0.25
+            ],
+            [
+              0.25,
+              0.25
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "N",
+              "span": [
+                0.25,
+                0.75
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_ne",
+          "name": "東北街口",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.75,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              0.25
+            ],
+            [
+              0.75,
+              0.25
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "N",
+              "span": [
+                0.75,
+                1
+              ],
+              "portType": "STREET"
+            },
+            {
+              "side": "E",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_e",
+          "name": "東側街道",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.75,
+              0.25
+            ],
+            [
+              1,
+              0.25
+            ],
+            [
+              1,
+              0.75
+            ],
+            [
+              0.75,
+              0.75
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "E",
+              "span": [
+                0.25,
+                0.75
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_se",
+          "name": "東南街口",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.75,
+              0.75
+            ],
+            [
+              1,
+              0.75
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0.75,
+              1
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "E",
+              "span": [
+                0.75,
+                1
+              ],
+              "portType": "STREET"
+            },
+            {
+              "side": "S",
+              "span": [
+                0.75,
+                1
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "room_nw",
+          "name": "西北室內房",
+          "type": "INDOOR",
+          "localBuildingId": "bldg_a",
+          "hasManhole": false,
+          "polygon": [
+            [
+              0,
+              0.3
+            ],
+            [
+              0.35,
+              0.3
+            ],
+            [
+              0.35,
+              0.65
+            ],
+            [
+              0,
+              0.65
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "W",
+              "span": [
+                0.3,
+                0.65
+              ],
+              "portType": "BUILDING_OPEN"
+            }
+          ]
+        },
+        {
+          "localId": "room_ne",
+          "name": "東北室內房",
+          "type": "INDOOR",
+          "localBuildingId": "bldg_a",
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.35,
+              0.3
+            ],
+            [
+              0.7,
+              0.3
+            ],
+            [
+              0.7,
+              0.65
+            ],
+            [
+              0.35,
+              0.65
+            ]
+          ],
+          "edgePorts": []
+        },
+        {
+          "localId": "room_sw",
+          "name": "西南室內房",
+          "type": "INDOOR",
+          "localBuildingId": "bldg_a",
+          "hasManhole": false,
+          "polygon": [
+            [
+              0,
+              0.65
+            ],
+            [
+              0.35,
+              0.65
+            ],
+            [
+              0.35,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "W",
+              "span": [
+                0.65,
+                1
+              ],
+              "portType": "BUILDING_OPEN"
+            },
+            {
+              "side": "S",
+              "span": [
+                0,
+                0.35
+              ],
+              "portType": "BUILDING_OPEN"
+            }
+          ]
+        },
+        {
+          "localId": "room_se",
+          "name": "東南室內房",
+          "type": "INDOOR",
+          "localBuildingId": "bldg_a",
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.35,
+              0.65
+            ],
+            [
+              0.7,
+              0.65
+            ],
+            [
+              0.7,
+              1
+            ],
+            [
+              0.35,
+              1
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "S",
+              "span": [
+                0.35,
+                0.7
+              ],
+              "portType": "BUILDING_OPEN"
+            }
+          ]
+        }
+      ],
+      "internalLinks": [
+        {
+          "from": "street_nw",
+          "to": "street_n",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "street_n",
+          "to": "street_ne",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "street_ne",
+          "to": "street_e",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "street_e",
+          "to": "street_se",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "room_nw",
+          "to": "room_ne",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "room_nw",
+          "to": "room_sw",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "room_ne",
+          "to": "room_se",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "room_ne",
+          "to": "street_n",
+          "type": "DOOR",
+          "isOpen": false
+        },
+        {
+          "from": "room_se",
+          "to": "street_e",
+          "type": "DOOR",
+          "isOpen": false
+        }
+      ]
+    },
+    "2C": {
+      "id": "2C",
+      "template": "L_TOP_RIGHT_4ROOM",
+      "zones": [
+        {
+          "localId": "street_nw",
+          "name": "西北街口",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0,
+              0
+            ],
+            [
+              0.25,
+              0
+            ],
+            [
+              0.25,
+              0.25
+            ],
+            [
+              0,
+              0.25
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "N",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            },
+            {
+              "side": "W",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_n",
+          "name": "北側街道",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": true,
+          "polygon": [
+            [
+              0.25,
+              0
+            ],
+            [
+              0.75,
+              0
+            ],
+            [
+              0.75,
+              0.25
+            ],
+            [
+              0.25,
+              0.25
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "N",
+              "span": [
+                0.25,
+                0.75
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_ne",
+          "name": "東北街口",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.75,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              0.25
+            ],
+            [
+              0.75,
+              0.25
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "N",
+              "span": [
+                0.75,
+                1
+              ],
+              "portType": "STREET"
+            },
+            {
+              "side": "E",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_e",
+          "name": "東側街道",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.75,
+              0.25
+            ],
+            [
+              1,
+              0.25
+            ],
+            [
+              1,
+              0.75
+            ],
+            [
+              0.75,
+              0.75
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "E",
+              "span": [
+                0.25,
+                0.75
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_se",
+          "name": "東南街口",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.75,
+              0.75
+            ],
+            [
+              1,
+              0.75
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0.75,
+              1
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "E",
+              "span": [
+                0.75,
+                1
+              ],
+              "portType": "STREET"
+            },
+            {
+              "side": "S",
+              "span": [
+                0.75,
+                1
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "room_nw",
+          "name": "西北室內房",
+          "type": "INDOOR",
+          "localBuildingId": "bldg_a",
+          "hasManhole": false,
+          "polygon": [
+            [
+              0,
+              0.3
+            ],
+            [
+              0.35,
+              0.3
+            ],
+            [
+              0.35,
+              0.65
+            ],
+            [
+              0,
+              0.65
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "W",
+              "span": [
+                0.3,
+                0.65
+              ],
+              "portType": "BUILDING_OPEN"
+            }
+          ]
+        },
+        {
+          "localId": "room_ne",
+          "name": "東北室內房",
+          "type": "INDOOR",
+          "localBuildingId": "bldg_a",
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.35,
+              0.3
+            ],
+            [
+              0.7,
+              0.3
+            ],
+            [
+              0.7,
+              0.65
+            ],
+            [
+              0.35,
+              0.65
+            ]
+          ],
+          "edgePorts": []
+        },
+        {
+          "localId": "room_sw",
+          "name": "西南室內房",
+          "type": "INDOOR",
+          "localBuildingId": "bldg_a",
+          "hasManhole": false,
+          "polygon": [
+            [
+              0,
+              0.65
+            ],
+            [
+              0.35,
+              0.65
+            ],
+            [
+              0.35,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "W",
+              "span": [
+                0.65,
+                1
+              ],
+              "portType": "BUILDING_OPEN"
+            },
+            {
+              "side": "S",
+              "span": [
+                0,
+                0.35
+              ],
+              "portType": "BUILDING_OPEN"
+            }
+          ]
+        },
+        {
+          "localId": "room_se",
+          "name": "東南室內房",
+          "type": "INDOOR",
+          "localBuildingId": "bldg_a",
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.35,
+              0.65
+            ],
+            [
+              0.7,
+              0.65
+            ],
+            [
+              0.7,
+              1
+            ],
+            [
+              0.35,
+              1
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "S",
+              "span": [
+                0.35,
+                0.7
+              ],
+              "portType": "BUILDING_OPEN"
+            }
+          ]
+        }
+      ],
+      "internalLinks": [
+        {
+          "from": "street_nw",
+          "to": "street_n",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "street_n",
+          "to": "street_ne",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "street_ne",
+          "to": "street_e",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "street_e",
+          "to": "street_se",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "room_nw",
+          "to": "room_ne",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "room_nw",
+          "to": "room_sw",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "room_ne",
+          "to": "room_se",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "room_ne",
+          "to": "street_n",
+          "type": "DOOR",
+          "isOpen": false
+        },
+        {
+          "from": "room_se",
+          "to": "street_e",
+          "type": "DOOR",
+          "isOpen": false
+        }
+      ]
+    },
+    "3B": {
+      "id": "3B",
+      "template": "TOP_STREET_FULL_BLDG",
+      "zones": [
+        {
+          "localId": "street_nw",
+          "name": "西北街口",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0,
+              0
+            ],
+            [
+              0.25,
+              0
+            ],
+            [
+              0.25,
+              0.25
+            ],
+            [
+              0,
+              0.25
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "N",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            },
+            {
+              "side": "W",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_n",
+          "name": "北側街道",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": true,
+          "polygon": [
+            [
+              0.25,
+              0
+            ],
+            [
+              0.75,
+              0
+            ],
+            [
+              0.75,
+              0.25
+            ],
+            [
+              0.25,
+              0.25
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "N",
+              "span": [
+                0.25,
+                0.75
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_ne",
+          "name": "東北街口",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.75,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              0.25
+            ],
+            [
+              0.75,
+              0.25
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "N",
+              "span": [
+                0.75,
+                1
+              ],
+              "portType": "STREET"
+            },
+            {
+              "side": "E",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "room_office",
+          "name": "辦公室",
+          "type": "INDOOR",
+          "localBuildingId": "bldg_a",
+          "hasManhole": false,
+          "polygon": [
+            [
+              0,
+              0.3
+            ],
+            [
+              0.34,
+              0.3
+            ],
+            [
+              0.34,
+              0.72
+            ],
+            [
+              0,
+              0.72
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "W",
+              "span": [
+                0.3,
+                0.72
+              ],
+              "portType": "BUILDING_OPEN"
+            }
+          ]
+        },
+        {
+          "localId": "room_restroom",
+          "name": "休息室",
+          "type": "INDOOR",
+          "localBuildingId": "bldg_a",
+          "hasManhole": false,
+          "polygon": [
+            [
+              0,
+              0.72
+            ],
+            [
+              0.46,
+              0.72
+            ],
+            [
+              0.46,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "W",
+              "span": [
+                0.72,
+                1
+              ],
+              "portType": "BUILDING_OPEN"
+            },
+            {
+              "side": "S",
+              "span": [
+                0,
+                0.46
+              ],
+              "portType": "BUILDING_OPEN"
+            }
+          ]
+        },
+        {
+          "localId": "room_garage",
+          "name": "大廳車庫",
+          "type": "INDOOR",
+          "localBuildingId": "bldg_a",
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.34,
+              0.3
+            ],
+            [
+              1,
+              0.3
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0.46,
+              1
+            ],
+            [
+              0.46,
+              0.72
+            ],
+            [
+              0.34,
+              0.72
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "E",
+              "span": [
+                0.3,
+                1
+              ],
+              "portType": "BUILDING_OPEN"
+            },
+            {
+              "side": "S",
+              "span": [
+                0.46,
+                1
+              ],
+              "portType": "BUILDING_OPEN"
+            }
+          ]
+        }
+      ],
+      "internalLinks": [
+        {
+          "from": "street_nw",
+          "to": "street_n",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "street_n",
+          "to": "street_ne",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "room_office",
+          "to": "room_garage",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "room_office",
+          "to": "room_restroom",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "room_garage",
+          "to": "street_n",
+          "type": "DOOR",
+          "isOpen": false
+        },
+        {
+          "from": "room_office",
+          "to": "street_nw",
+          "type": "DOOR",
+          "isOpen": false
+        }
+      ]
+    },
+    "3C": {
+      "id": "3C",
+      "template": "TOP_STREET_FULL_BLDG",
+      "zones": [
+        {
+          "localId": "street_nw",
+          "name": "西北街口",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0,
+              0
+            ],
+            [
+              0.25,
+              0
+            ],
+            [
+              0.25,
+              0.25
+            ],
+            [
+              0,
+              0.25
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "N",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            },
+            {
+              "side": "W",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_n",
+          "name": "北側街道",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": true,
+          "polygon": [
+            [
+              0.25,
+              0
+            ],
+            [
+              0.75,
+              0
+            ],
+            [
+              0.75,
+              0.25
+            ],
+            [
+              0.25,
+              0.25
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "N",
+              "span": [
+                0.25,
+                0.75
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_ne",
+          "name": "東北街口",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.75,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              0.25
+            ],
+            [
+              0.75,
+              0.25
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "N",
+              "span": [
+                0.75,
+                1
+              ],
+              "portType": "STREET"
+            },
+            {
+              "side": "E",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "room_office",
+          "name": "辦公室",
+          "type": "INDOOR",
+          "localBuildingId": "bldg_a",
+          "hasManhole": false,
+          "polygon": [
+            [
+              0,
+              0.3
+            ],
+            [
+              0.34,
+              0.3
+            ],
+            [
+              0.34,
+              0.72
+            ],
+            [
+              0,
+              0.72
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "W",
+              "span": [
+                0.3,
+                0.72
+              ],
+              "portType": "BUILDING_OPEN"
+            }
+          ]
+        },
+        {
+          "localId": "room_restroom",
+          "name": "休息室",
+          "type": "INDOOR",
+          "localBuildingId": "bldg_a",
+          "hasManhole": false,
+          "polygon": [
+            [
+              0,
+              0.72
+            ],
+            [
+              0.46,
+              0.72
+            ],
+            [
+              0.46,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "W",
+              "span": [
+                0.72,
+                1
+              ],
+              "portType": "BUILDING_OPEN"
+            },
+            {
+              "side": "S",
+              "span": [
+                0,
+                0.46
+              ],
+              "portType": "BUILDING_OPEN"
+            }
+          ]
+        },
+        {
+          "localId": "room_garage",
+          "name": "大廳車庫",
+          "type": "INDOOR",
+          "localBuildingId": "bldg_a",
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.34,
+              0.3
+            ],
+            [
+              1,
+              0.3
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0.46,
+              1
+            ],
+            [
+              0.46,
+              0.72
+            ],
+            [
+              0.34,
+              0.72
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "E",
+              "span": [
+                0.3,
+                1
+              ],
+              "portType": "BUILDING_OPEN"
+            },
+            {
+              "side": "S",
+              "span": [
+                0.46,
+                1
+              ],
+              "portType": "BUILDING_OPEN"
+            }
+          ]
+        }
+      ],
+      "internalLinks": [
+        {
+          "from": "street_nw",
+          "to": "street_n",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "street_n",
+          "to": "street_ne",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "room_office",
+          "to": "room_garage",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "room_office",
+          "to": "room_restroom",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "room_garage",
+          "to": "street_n",
+          "type": "DOOR",
+          "isOpen": false
+        },
+        {
+          "from": "room_office",
+          "to": "street_nw",
+          "type": "DOOR",
+          "isOpen": false
+        }
+      ]
+    },
+    "4B": {
+      "id": "4B",
+      "template": "RIGHT_STREET_4ROOM",
+      "zones": [
+        {
+          "localId": "street_ne",
+          "name": "東北街口",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.75,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              0.25
+            ],
+            [
+              0.75,
+              0.25
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "N",
+              "span": [
+                0.75,
+                1
+              ],
+              "portType": "STREET"
+            },
+            {
+              "side": "E",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_e",
+          "name": "東側街道",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": true,
+          "polygon": [
+            [
+              0.75,
+              0.25
+            ],
+            [
+              1,
+              0.25
+            ],
+            [
+              1,
+              0.75
+            ],
+            [
+              0.75,
+              0.75
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "E",
+              "span": [
+                0.25,
+                0.75
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_se",
+          "name": "東南街口",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.75,
+              0.75
+            ],
+            [
+              1,
+              0.75
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0.75,
+              1
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "E",
+              "span": [
+                0.75,
+                1
+              ],
+              "portType": "STREET"
+            },
+            {
+              "side": "S",
+              "span": [
+                0.75,
+                1
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "room_nw",
+          "name": "西北廳房",
+          "type": "INDOOR",
+          "localBuildingId": "bldg_a",
+          "hasManhole": false,
+          "polygon": [
+            [
+              0,
+              0
+            ],
+            [
+              0.45,
+              0
+            ],
+            [
+              0.45,
+              0.55
+            ],
+            [
+              0,
+              0.55
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "N",
+              "span": [
+                0,
+                0.45
+              ],
+              "portType": "BUILDING_OPEN"
+            },
+            {
+              "side": "W",
+              "span": [
+                0,
+                0.55
+              ],
+              "portType": "BUILDING_OPEN"
+            }
+          ]
+        },
+        {
+          "localId": "room_ne",
+          "name": "東北隔間",
+          "type": "INDOOR",
+          "localBuildingId": "bldg_a",
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.45,
+              0
+            ],
+            [
+              0.7,
+              0
+            ],
+            [
+              0.7,
+              0.42
+            ],
+            [
+              0.45,
+              0.42
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "N",
+              "span": [
+                0.45,
+                0.7
+              ],
+              "portType": "BUILDING_OPEN"
+            }
+          ]
+        },
+        {
+          "localId": "room_sw",
+          "name": "西南廳房",
+          "type": "INDOOR",
+          "localBuildingId": "bldg_a",
+          "hasManhole": false,
+          "polygon": [
+            [
+              0,
+              0.55
+            ],
+            [
+              0.45,
+              0.55
+            ],
+            [
+              0.45,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "W",
+              "span": [
+                0.55,
+                1
+              ],
+              "portType": "BUILDING_OPEN"
+            },
+            {
+              "side": "S",
+              "span": [
+                0,
+                0.45
+              ],
+              "portType": "BUILDING_OPEN"
+            }
+          ]
+        },
+        {
+          "localId": "room_se",
+          "name": "東南隔間",
+          "type": "INDOOR",
+          "localBuildingId": "bldg_a",
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.45,
+              0.42
+            ],
+            [
+              0.7,
+              0.42
+            ],
+            [
+              0.7,
+              1
+            ],
+            [
+              0.45,
+              1
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "S",
+              "span": [
+                0.45,
+                0.7
+              ],
+              "portType": "BUILDING_OPEN"
+            }
+          ]
+        }
+      ],
+      "internalLinks": [
+        {
+          "from": "street_ne",
+          "to": "street_e",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "street_e",
+          "to": "street_se",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "room_nw",
+          "to": "room_ne",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "room_ne",
+          "to": "room_se",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "room_sw",
+          "to": "room_se",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "room_ne",
+          "to": "street_ne",
+          "type": "DOOR",
+          "isOpen": false
+        },
+        {
+          "from": "room_se",
+          "to": "street_e",
+          "type": "DOOR",
+          "isOpen": false
+        }
+      ]
+    },
+    "4E": {
+      "id": "4E",
+      "template": "RIGHT_STREET_4ROOM",
+      "zones": [
+        {
+          "localId": "street_ne",
+          "name": "東北街口",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.75,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              0.25
+            ],
+            [
+              0.75,
+              0.25
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "N",
+              "span": [
+                0.75,
+                1
+              ],
+              "portType": "STREET"
+            },
+            {
+              "side": "E",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_e",
+          "name": "東側街道",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": true,
+          "polygon": [
+            [
+              0.75,
+              0.25
+            ],
+            [
+              1,
+              0.25
+            ],
+            [
+              1,
+              0.75
+            ],
+            [
+              0.75,
+              0.75
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "E",
+              "span": [
+                0.25,
+                0.75
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_se",
+          "name": "東南街口",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.75,
+              0.75
+            ],
+            [
+              1,
+              0.75
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0.75,
+              1
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "E",
+              "span": [
+                0.75,
+                1
+              ],
+              "portType": "STREET"
+            },
+            {
+              "side": "S",
+              "span": [
+                0.75,
+                1
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "room_nw",
+          "name": "西北廳房",
+          "type": "INDOOR",
+          "localBuildingId": "bldg_a",
+          "hasManhole": false,
+          "polygon": [
+            [
+              0,
+              0
+            ],
+            [
+              0.45,
+              0
+            ],
+            [
+              0.45,
+              0.55
+            ],
+            [
+              0,
+              0.55
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "N",
+              "span": [
+                0,
+                0.45
+              ],
+              "portType": "BUILDING_OPEN"
+            },
+            {
+              "side": "W",
+              "span": [
+                0,
+                0.55
+              ],
+              "portType": "BUILDING_OPEN"
+            }
+          ]
+        },
+        {
+          "localId": "room_ne",
+          "name": "東北隔間",
+          "type": "INDOOR",
+          "localBuildingId": "bldg_a",
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.45,
+              0
+            ],
+            [
+              0.7,
+              0
+            ],
+            [
+              0.7,
+              0.42
+            ],
+            [
+              0.45,
+              0.42
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "N",
+              "span": [
+                0.45,
+                0.7
+              ],
+              "portType": "BUILDING_OPEN"
+            }
+          ]
+        },
+        {
+          "localId": "room_sw",
+          "name": "西南廳房",
+          "type": "INDOOR",
+          "localBuildingId": "bldg_a",
+          "hasManhole": false,
+          "polygon": [
+            [
+              0,
+              0.55
+            ],
+            [
+              0.45,
+              0.55
+            ],
+            [
+              0.45,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "W",
+              "span": [
+                0.55,
+                1
+              ],
+              "portType": "BUILDING_OPEN"
+            },
+            {
+              "side": "S",
+              "span": [
+                0,
+                0.45
+              ],
+              "portType": "BUILDING_OPEN"
+            }
+          ]
+        },
+        {
+          "localId": "room_se",
+          "name": "東南隔間",
+          "type": "INDOOR",
+          "localBuildingId": "bldg_a",
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.45,
+              0.42
+            ],
+            [
+              0.7,
+              0.42
+            ],
+            [
+              0.7,
+              1
+            ],
+            [
+              0.45,
+              1
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "S",
+              "span": [
+                0.45,
+                0.7
+              ],
+              "portType": "BUILDING_OPEN"
+            }
+          ]
+        }
+      ],
+      "internalLinks": [
+        {
+          "from": "street_ne",
+          "to": "street_e",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "street_e",
+          "to": "street_se",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "room_nw",
+          "to": "room_ne",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "room_ne",
+          "to": "room_se",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "room_sw",
+          "to": "room_se",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "room_ne",
+          "to": "street_ne",
+          "type": "DOOR",
+          "isOpen": false
+        },
+        {
+          "from": "room_se",
+          "to": "street_e",
+          "type": "DOOR",
+          "isOpen": false
+        }
+      ]
+    },
+    "4C": {
+      "id": "4C",
+      "template": "LEFT_STREET_4ROOM",
+      "zones": [
+        {
+          "localId": "street_nw",
+          "name": "西北街口",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0,
+              0
+            ],
+            [
+              0.25,
+              0
+            ],
+            [
+              0.25,
+              0.25
+            ],
+            [
+              0,
+              0.25
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "N",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            },
+            {
+              "side": "W",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_w",
+          "name": "西側街道",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": true,
+          "polygon": [
+            [
+              0,
+              0.25
+            ],
+            [
+              0.25,
+              0.25
+            ],
+            [
+              0.25,
+              0.75
+            ],
+            [
+              0,
+              0.75
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "W",
+              "span": [
+                0.25,
+                0.75
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_sw",
+          "name": "西南街口",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0,
+              0.75
+            ],
+            [
+              0.25,
+              0.75
+            ],
+            [
+              0.25,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "W",
+              "span": [
+                0.75,
+                1
+              ],
+              "portType": "STREET"
+            },
+            {
+              "side": "S",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "room_nw",
+          "name": "西北隔間",
+          "type": "INDOOR",
+          "localBuildingId": "bldg_a",
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.3,
+              0
+            ],
+            [
+              0.55,
+              0
+            ],
+            [
+              0.55,
+              0.42
+            ],
+            [
+              0.3,
+              0.42
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "N",
+              "span": [
+                0.3,
+                0.55
+              ],
+              "portType": "BUILDING_OPEN"
+            }
+          ]
+        },
+        {
+          "localId": "room_ne",
+          "name": "東北廳房",
+          "type": "INDOOR",
+          "localBuildingId": "bldg_a",
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.55,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              0.55
+            ],
+            [
+              0.55,
+              0.55
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "N",
+              "span": [
+                0.55,
+                1
+              ],
+              "portType": "BUILDING_OPEN"
+            },
+            {
+              "side": "E",
+              "span": [
+                0,
+                0.55
+              ],
+              "portType": "BUILDING_OPEN"
+            }
+          ]
+        },
+        {
+          "localId": "room_sw",
+          "name": "西南隔間",
+          "type": "INDOOR",
+          "localBuildingId": "bldg_a",
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.3,
+              0.42
+            ],
+            [
+              0.55,
+              0.42
+            ],
+            [
+              0.55,
+              1
+            ],
+            [
+              0.3,
+              1
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "S",
+              "span": [
+                0.3,
+                0.55
+              ],
+              "portType": "BUILDING_OPEN"
+            }
+          ]
+        },
+        {
+          "localId": "room_se",
+          "name": "東南廳房",
+          "type": "INDOOR",
+          "localBuildingId": "bldg_a",
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.55,
+              0.55
+            ],
+            [
+              1,
+              0.55
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0.55,
+              1
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "E",
+              "span": [
+                0.55,
+                1
+              ],
+              "portType": "BUILDING_OPEN"
+            },
+            {
+              "side": "S",
+              "span": [
+                0.55,
+                1
+              ],
+              "portType": "BUILDING_OPEN"
+            }
+          ]
+        }
+      ],
+      "internalLinks": [
+        {
+          "from": "street_nw",
+          "to": "street_w",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "street_w",
+          "to": "street_sw",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "room_nw",
+          "to": "room_ne",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "room_nw",
+          "to": "room_sw",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "room_sw",
+          "to": "room_se",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "room_nw",
+          "to": "street_nw",
+          "type": "DOOR",
+          "isOpen": false
+        },
+        {
+          "from": "room_sw",
+          "to": "street_w",
+          "type": "DOOR",
+          "isOpen": false
+        }
+      ]
+    },
+    "4D": {
+      "id": "4D",
+      "template": "LEFT_STREET_4ROOM",
+      "zones": [
+        {
+          "localId": "street_nw",
+          "name": "西北街口",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0,
+              0
+            ],
+            [
+              0.25,
+              0
+            ],
+            [
+              0.25,
+              0.25
+            ],
+            [
+              0,
+              0.25
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "N",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            },
+            {
+              "side": "W",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_w",
+          "name": "西側街道",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": true,
+          "polygon": [
+            [
+              0,
+              0.25
+            ],
+            [
+              0.25,
+              0.25
+            ],
+            [
+              0.25,
+              0.75
+            ],
+            [
+              0,
+              0.75
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "W",
+              "span": [
+                0.25,
+                0.75
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_sw",
+          "name": "西南街口",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0,
+              0.75
+            ],
+            [
+              0.25,
+              0.75
+            ],
+            [
+              0.25,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "W",
+              "span": [
+                0.75,
+                1
+              ],
+              "portType": "STREET"
+            },
+            {
+              "side": "S",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "room_nw",
+          "name": "西北隔間",
+          "type": "INDOOR",
+          "localBuildingId": "bldg_a",
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.3,
+              0
+            ],
+            [
+              0.55,
+              0
+            ],
+            [
+              0.55,
+              0.42
+            ],
+            [
+              0.3,
+              0.42
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "N",
+              "span": [
+                0.3,
+                0.55
+              ],
+              "portType": "BUILDING_OPEN"
+            }
+          ]
+        },
+        {
+          "localId": "room_ne",
+          "name": "東北廳房",
+          "type": "INDOOR",
+          "localBuildingId": "bldg_a",
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.55,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              0.55
+            ],
+            [
+              0.55,
+              0.55
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "N",
+              "span": [
+                0.55,
+                1
+              ],
+              "portType": "BUILDING_OPEN"
+            },
+            {
+              "side": "E",
+              "span": [
+                0,
+                0.55
+              ],
+              "portType": "BUILDING_OPEN"
+            }
+          ]
+        },
+        {
+          "localId": "room_sw",
+          "name": "西南隔間",
+          "type": "INDOOR",
+          "localBuildingId": "bldg_a",
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.3,
+              0.42
+            ],
+            [
+              0.55,
+              0.42
+            ],
+            [
+              0.55,
+              1
+            ],
+            [
+              0.3,
+              1
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "S",
+              "span": [
+                0.3,
+                0.55
+              ],
+              "portType": "BUILDING_OPEN"
+            }
+          ]
+        },
+        {
+          "localId": "room_se",
+          "name": "東南廳房",
+          "type": "INDOOR",
+          "localBuildingId": "bldg_a",
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.55,
+              0.55
+            ],
+            [
+              1,
+              0.55
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0.55,
+              1
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "E",
+              "span": [
+                0.55,
+                1
+              ],
+              "portType": "BUILDING_OPEN"
+            },
+            {
+              "side": "S",
+              "span": [
+                0.55,
+                1
+              ],
+              "portType": "BUILDING_OPEN"
+            }
+          ]
+        }
+      ],
+      "internalLinks": [
+        {
+          "from": "street_nw",
+          "to": "street_w",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "street_w",
+          "to": "street_sw",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "room_nw",
+          "to": "room_ne",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "room_nw",
+          "to": "room_sw",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "room_sw",
+          "to": "room_se",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "room_nw",
+          "to": "street_nw",
+          "type": "DOOR",
+          "isOpen": false
+        },
+        {
+          "from": "room_sw",
+          "to": "street_w",
+          "type": "DOOR",
+          "isOpen": false
+        }
+      ]
+    },
+    "5B": {
+      "id": "5B",
+      "template": "U_STREET_2ROOM",
+      "zones": [
+        {
+          "localId": "street_nw",
+          "name": "西北街口",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0,
+              0
+            ],
+            [
+              0.25,
+              0
+            ],
+            [
+              0.25,
+              0.25
+            ],
+            [
+              0,
+              0.25
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "N",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            },
+            {
+              "side": "W",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_n",
+          "name": "北側街道",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.25,
+              0
+            ],
+            [
+              0.75,
+              0
+            ],
+            [
+              0.75,
+              0.25
+            ],
+            [
+              0.25,
+              0.25
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "N",
+              "span": [
+                0.25,
+                0.75
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_ne",
+          "name": "東北街口",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.75,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              0.25
+            ],
+            [
+              0.75,
+              0.25
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "N",
+              "span": [
+                0.75,
+                1
+              ],
+              "portType": "STREET"
+            },
+            {
+              "side": "E",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_w",
+          "name": "西側街道",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0,
+              0.25
+            ],
+            [
+              0.25,
+              0.25
+            ],
+            [
+              0.25,
+              0.75
+            ],
+            [
+              0,
+              0.75
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "W",
+              "span": [
+                0.25,
+                0.75
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_sw",
+          "name": "西南街口",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0,
+              0.75
+            ],
+            [
+              0.25,
+              0.75
+            ],
+            [
+              0.25,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "W",
+              "span": [
+                0.75,
+                1
+              ],
+              "portType": "STREET"
+            },
+            {
+              "side": "S",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_e",
+          "name": "東側街道",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": true,
+          "polygon": [
+            [
+              0.75,
+              0.25
+            ],
+            [
+              1,
+              0.25
+            ],
+            [
+              1,
+              0.75
+            ],
+            [
+              0.75,
+              0.75
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "E",
+              "span": [
+                0.25,
+                0.75
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_se",
+          "name": "東南街口",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.75,
+              0.75
+            ],
+            [
+              1,
+              0.75
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0.75,
+              1
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "E",
+              "span": [
+                0.75,
+                1
+              ],
+              "portType": "STREET"
+            },
+            {
+              "side": "S",
+              "span": [
+                0.75,
+                1
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "room_n",
+          "name": "北側室",
+          "type": "INDOOR",
+          "localBuildingId": "bldg_a",
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.3,
+              0.3
+            ],
+            [
+              0.7,
+              0.3
+            ],
+            [
+              0.7,
+              0.66
+            ],
+            [
+              0.3,
+              0.66
+            ]
+          ],
+          "edgePorts": []
+        },
+        {
+          "localId": "room_s",
+          "name": "南側室",
+          "type": "INDOOR",
+          "localBuildingId": "bldg_a",
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.3,
+              0.66
+            ],
+            [
+              0.7,
+              0.66
+            ],
+            [
+              0.7,
+              1
+            ],
+            [
+              0.3,
+              1
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "S",
+              "span": [
+                0.3,
+                0.7
+              ],
+              "portType": "BUILDING_OPEN"
+            }
+          ]
+        }
+      ],
+      "internalLinks": [
+        {
+          "from": "street_sw",
+          "to": "street_w",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "street_w",
+          "to": "street_nw",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "street_nw",
+          "to": "street_n",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "street_n",
+          "to": "street_ne",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "street_ne",
+          "to": "street_e",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "street_e",
+          "to": "street_se",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "room_n",
+          "to": "room_s",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "room_n",
+          "to": "street_n",
+          "type": "DOOR",
+          "isOpen": false
+        },
+        {
+          "from": "room_s",
+          "to": "street_w",
+          "type": "DOOR",
+          "isOpen": false
+        },
+        {
+          "from": "room_s",
+          "to": "street_e",
+          "type": "DOOR",
+          "isOpen": false
+        }
+      ]
+    },
+    "5C": {
+      "id": "5C",
+      "template": "U_STREET_2ROOM",
+      "zones": [
+        {
+          "localId": "street_nw",
+          "name": "西北街口",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0,
+              0
+            ],
+            [
+              0.25,
+              0
+            ],
+            [
+              0.25,
+              0.25
+            ],
+            [
+              0,
+              0.25
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "N",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            },
+            {
+              "side": "W",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_n",
+          "name": "北側街道",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.25,
+              0
+            ],
+            [
+              0.75,
+              0
+            ],
+            [
+              0.75,
+              0.25
+            ],
+            [
+              0.25,
+              0.25
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "N",
+              "span": [
+                0.25,
+                0.75
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_ne",
+          "name": "東北街口",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.75,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              0.25
+            ],
+            [
+              0.75,
+              0.25
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "N",
+              "span": [
+                0.75,
+                1
+              ],
+              "portType": "STREET"
+            },
+            {
+              "side": "E",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_w",
+          "name": "西側街道",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0,
+              0.25
+            ],
+            [
+              0.25,
+              0.25
+            ],
+            [
+              0.25,
+              0.75
+            ],
+            [
+              0,
+              0.75
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "W",
+              "span": [
+                0.25,
+                0.75
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_sw",
+          "name": "西南街口",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0,
+              0.75
+            ],
+            [
+              0.25,
+              0.75
+            ],
+            [
+              0.25,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "W",
+              "span": [
+                0.75,
+                1
+              ],
+              "portType": "STREET"
+            },
+            {
+              "side": "S",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_e",
+          "name": "東側街道",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": true,
+          "polygon": [
+            [
+              0.75,
+              0.25
+            ],
+            [
+              1,
+              0.25
+            ],
+            [
+              1,
+              0.75
+            ],
+            [
+              0.75,
+              0.75
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "E",
+              "span": [
+                0.25,
+                0.75
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_se",
+          "name": "東南街口",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.75,
+              0.75
+            ],
+            [
+              1,
+              0.75
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0.75,
+              1
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "E",
+              "span": [
+                0.75,
+                1
+              ],
+              "portType": "STREET"
+            },
+            {
+              "side": "S",
+              "span": [
+                0.75,
+                1
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "room_n",
+          "name": "北側室",
+          "type": "INDOOR",
+          "localBuildingId": "bldg_a",
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.3,
+              0.3
+            ],
+            [
+              0.7,
+              0.3
+            ],
+            [
+              0.7,
+              0.66
+            ],
+            [
+              0.3,
+              0.66
+            ]
+          ],
+          "edgePorts": []
+        },
+        {
+          "localId": "room_s",
+          "name": "南側室",
+          "type": "INDOOR",
+          "localBuildingId": "bldg_a",
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.3,
+              0.66
+            ],
+            [
+              0.7,
+              0.66
+            ],
+            [
+              0.7,
+              1
+            ],
+            [
+              0.3,
+              1
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "S",
+              "span": [
+                0.3,
+                0.7
+              ],
+              "portType": "BUILDING_OPEN"
+            }
+          ]
+        }
+      ],
+      "internalLinks": [
+        {
+          "from": "street_sw",
+          "to": "street_w",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "street_w",
+          "to": "street_nw",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "street_nw",
+          "to": "street_n",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "street_n",
+          "to": "street_ne",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "street_ne",
+          "to": "street_e",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "street_e",
+          "to": "street_se",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "room_n",
+          "to": "room_s",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "room_n",
+          "to": "street_n",
+          "type": "DOOR",
+          "isOpen": false
+        },
+        {
+          "from": "room_s",
+          "to": "street_w",
+          "type": "DOOR",
+          "isOpen": false
+        },
+        {
+          "from": "room_s",
+          "to": "street_e",
+          "type": "DOOR",
+          "isOpen": false
+        }
+      ]
+    },
+    "5D": {
+      "id": "5D",
+      "template": "U_STREET_2ROOM",
+      "zones": [
+        {
+          "localId": "street_nw",
+          "name": "西北街口",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0,
+              0
+            ],
+            [
+              0.25,
+              0
+            ],
+            [
+              0.25,
+              0.25
+            ],
+            [
+              0,
+              0.25
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "N",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            },
+            {
+              "side": "W",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_n",
+          "name": "北側街道",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.25,
+              0
+            ],
+            [
+              0.75,
+              0
+            ],
+            [
+              0.75,
+              0.25
+            ],
+            [
+              0.25,
+              0.25
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "N",
+              "span": [
+                0.25,
+                0.75
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_ne",
+          "name": "東北街口",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.75,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              0.25
+            ],
+            [
+              0.75,
+              0.25
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "N",
+              "span": [
+                0.75,
+                1
+              ],
+              "portType": "STREET"
+            },
+            {
+              "side": "E",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_w",
+          "name": "西側街道",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0,
+              0.25
+            ],
+            [
+              0.25,
+              0.25
+            ],
+            [
+              0.25,
+              0.75
+            ],
+            [
+              0,
+              0.75
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "W",
+              "span": [
+                0.25,
+                0.75
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_sw",
+          "name": "西南街口",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0,
+              0.75
+            ],
+            [
+              0.25,
+              0.75
+            ],
+            [
+              0.25,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "W",
+              "span": [
+                0.75,
+                1
+              ],
+              "portType": "STREET"
+            },
+            {
+              "side": "S",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_e",
+          "name": "東側街道",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": true,
+          "polygon": [
+            [
+              0.75,
+              0.25
+            ],
+            [
+              1,
+              0.25
+            ],
+            [
+              1,
+              0.75
+            ],
+            [
+              0.75,
+              0.75
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "E",
+              "span": [
+                0.25,
+                0.75
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_se",
+          "name": "東南街口",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.75,
+              0.75
+            ],
+            [
+              1,
+              0.75
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0.75,
+              1
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "E",
+              "span": [
+                0.75,
+                1
+              ],
+              "portType": "STREET"
+            },
+            {
+              "side": "S",
+              "span": [
+                0.75,
+                1
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "room_n",
+          "name": "北側室",
+          "type": "INDOOR",
+          "localBuildingId": "bldg_a",
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.3,
+              0.3
+            ],
+            [
+              0.7,
+              0.3
+            ],
+            [
+              0.7,
+              0.66
+            ],
+            [
+              0.3,
+              0.66
+            ]
+          ],
+          "edgePorts": []
+        },
+        {
+          "localId": "room_s",
+          "name": "南側室",
+          "type": "INDOOR",
+          "localBuildingId": "bldg_a",
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.3,
+              0.66
+            ],
+            [
+              0.7,
+              0.66
+            ],
+            [
+              0.7,
+              1
+            ],
+            [
+              0.3,
+              1
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "S",
+              "span": [
+                0.3,
+                0.7
+              ],
+              "portType": "BUILDING_OPEN"
+            }
+          ]
+        }
+      ],
+      "internalLinks": [
+        {
+          "from": "street_sw",
+          "to": "street_w",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "street_w",
+          "to": "street_nw",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "street_nw",
+          "to": "street_n",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "street_n",
+          "to": "street_ne",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "street_ne",
+          "to": "street_e",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "street_e",
+          "to": "street_se",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "room_n",
+          "to": "room_s",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "room_n",
+          "to": "street_n",
+          "type": "DOOR",
+          "isOpen": false
+        },
+        {
+          "from": "room_s",
+          "to": "street_w",
+          "type": "DOOR",
+          "isOpen": false
+        },
+        {
+          "from": "room_s",
+          "to": "street_e",
+          "type": "DOOR",
+          "isOpen": false
+        }
+      ]
+    },
+    "5E": {
+      "id": "5E",
+      "template": "U_STREET_2ROOM",
+      "zones": [
+        {
+          "localId": "street_nw",
+          "name": "西北街口",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0,
+              0
+            ],
+            [
+              0.25,
+              0
+            ],
+            [
+              0.25,
+              0.25
+            ],
+            [
+              0,
+              0.25
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "N",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            },
+            {
+              "side": "W",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_n",
+          "name": "北側街道",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.25,
+              0
+            ],
+            [
+              0.75,
+              0
+            ],
+            [
+              0.75,
+              0.25
+            ],
+            [
+              0.25,
+              0.25
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "N",
+              "span": [
+                0.25,
+                0.75
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_ne",
+          "name": "東北街口",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.75,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              0.25
+            ],
+            [
+              0.75,
+              0.25
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "N",
+              "span": [
+                0.75,
+                1
+              ],
+              "portType": "STREET"
+            },
+            {
+              "side": "E",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_w",
+          "name": "西側街道",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0,
+              0.25
+            ],
+            [
+              0.25,
+              0.25
+            ],
+            [
+              0.25,
+              0.75
+            ],
+            [
+              0,
+              0.75
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "W",
+              "span": [
+                0.25,
+                0.75
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_sw",
+          "name": "西南街口",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0,
+              0.75
+            ],
+            [
+              0.25,
+              0.75
+            ],
+            [
+              0.25,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "W",
+              "span": [
+                0.75,
+                1
+              ],
+              "portType": "STREET"
+            },
+            {
+              "side": "S",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_e",
+          "name": "東側街道",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": true,
+          "polygon": [
+            [
+              0.75,
+              0.25
+            ],
+            [
+              1,
+              0.25
+            ],
+            [
+              1,
+              0.75
+            ],
+            [
+              0.75,
+              0.75
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "E",
+              "span": [
+                0.25,
+                0.75
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_se",
+          "name": "東南街口",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.75,
+              0.75
+            ],
+            [
+              1,
+              0.75
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0.75,
+              1
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "E",
+              "span": [
+                0.75,
+                1
+              ],
+              "portType": "STREET"
+            },
+            {
+              "side": "S",
+              "span": [
+                0.75,
+                1
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "room_n",
+          "name": "北側室",
+          "type": "INDOOR",
+          "localBuildingId": "bldg_a",
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.3,
+              0.3
+            ],
+            [
+              0.7,
+              0.3
+            ],
+            [
+              0.7,
+              0.66
+            ],
+            [
+              0.3,
+              0.66
+            ]
+          ],
+          "edgePorts": []
+        },
+        {
+          "localId": "room_s",
+          "name": "南側室",
+          "type": "INDOOR",
+          "localBuildingId": "bldg_a",
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.3,
+              0.66
+            ],
+            [
+              0.7,
+              0.66
+            ],
+            [
+              0.7,
+              1
+            ],
+            [
+              0.3,
+              1
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "S",
+              "span": [
+                0.3,
+                0.7
+              ],
+              "portType": "BUILDING_OPEN"
+            }
+          ]
+        }
+      ],
+      "internalLinks": [
+        {
+          "from": "street_sw",
+          "to": "street_w",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "street_w",
+          "to": "street_nw",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "street_nw",
+          "to": "street_n",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "street_n",
+          "to": "street_ne",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "street_ne",
+          "to": "street_e",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "street_e",
+          "to": "street_se",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "room_n",
+          "to": "room_s",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "room_n",
+          "to": "street_n",
+          "type": "DOOR",
+          "isOpen": false
+        },
+        {
+          "from": "room_s",
+          "to": "street_w",
+          "type": "DOOR",
+          "isOpen": false
+        },
+        {
+          "from": "room_s",
+          "to": "street_e",
+          "type": "DOOR",
+          "isOpen": false
+        }
+      ]
+    },
+    "5F": {
+      "id": "5F",
+      "template": "U_STREET_2ROOM",
+      "zones": [
+        {
+          "localId": "street_nw",
+          "name": "西北街口",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0,
+              0
+            ],
+            [
+              0.25,
+              0
+            ],
+            [
+              0.25,
+              0.25
+            ],
+            [
+              0,
+              0.25
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "N",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            },
+            {
+              "side": "W",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_n",
+          "name": "北側街道",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.25,
+              0
+            ],
+            [
+              0.75,
+              0
+            ],
+            [
+              0.75,
+              0.25
+            ],
+            [
+              0.25,
+              0.25
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "N",
+              "span": [
+                0.25,
+                0.75
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_ne",
+          "name": "東北街口",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.75,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              0.25
+            ],
+            [
+              0.75,
+              0.25
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "N",
+              "span": [
+                0.75,
+                1
+              ],
+              "portType": "STREET"
+            },
+            {
+              "side": "E",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_w",
+          "name": "西側街道",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0,
+              0.25
+            ],
+            [
+              0.25,
+              0.25
+            ],
+            [
+              0.25,
+              0.75
+            ],
+            [
+              0,
+              0.75
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "W",
+              "span": [
+                0.25,
+                0.75
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_sw",
+          "name": "西南街口",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0,
+              0.75
+            ],
+            [
+              0.25,
+              0.75
+            ],
+            [
+              0.25,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "W",
+              "span": [
+                0.75,
+                1
+              ],
+              "portType": "STREET"
+            },
+            {
+              "side": "S",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_e",
+          "name": "東側街道",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": true,
+          "polygon": [
+            [
+              0.75,
+              0.25
+            ],
+            [
+              1,
+              0.25
+            ],
+            [
+              1,
+              0.75
+            ],
+            [
+              0.75,
+              0.75
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "E",
+              "span": [
+                0.25,
+                0.75
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_se",
+          "name": "東南街口",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.75,
+              0.75
+            ],
+            [
+              1,
+              0.75
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0.75,
+              1
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "E",
+              "span": [
+                0.75,
+                1
+              ],
+              "portType": "STREET"
+            },
+            {
+              "side": "S",
+              "span": [
+                0.75,
+                1
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "room_n",
+          "name": "北側室",
+          "type": "INDOOR",
+          "localBuildingId": "bldg_a",
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.3,
+              0.3
+            ],
+            [
+              0.7,
+              0.3
+            ],
+            [
+              0.7,
+              0.66
+            ],
+            [
+              0.3,
+              0.66
+            ]
+          ],
+          "edgePorts": []
+        },
+        {
+          "localId": "room_s",
+          "name": "南側室",
+          "type": "INDOOR",
+          "localBuildingId": "bldg_a",
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.3,
+              0.66
+            ],
+            [
+              0.7,
+              0.66
+            ],
+            [
+              0.7,
+              1
+            ],
+            [
+              0.3,
+              1
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "S",
+              "span": [
+                0.3,
+                0.7
+              ],
+              "portType": "BUILDING_OPEN"
+            }
+          ]
+        }
+      ],
+      "internalLinks": [
+        {
+          "from": "street_sw",
+          "to": "street_w",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "street_w",
+          "to": "street_nw",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "street_nw",
+          "to": "street_n",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "street_n",
+          "to": "street_ne",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "street_ne",
+          "to": "street_e",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "street_e",
+          "to": "street_se",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "room_n",
+          "to": "room_s",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "room_n",
+          "to": "street_n",
+          "type": "DOOR",
+          "isOpen": false
+        },
+        {
+          "from": "room_s",
+          "to": "street_w",
+          "type": "DOOR",
+          "isOpen": false
+        },
+        {
+          "from": "room_s",
+          "to": "street_e",
+          "type": "DOOR",
+          "isOpen": false
+        }
+      ]
+    },
+    "6B": {
+      "id": "6B",
+      "template": "PARALLEL_STREETS_2ROOM",
+      "zones": [
+        {
+          "localId": "street_nw",
+          "name": "西北街口",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0,
+              0
+            ],
+            [
+              0.25,
+              0
+            ],
+            [
+              0.25,
+              0.25
+            ],
+            [
+              0,
+              0.25
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "N",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            },
+            {
+              "side": "W",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_w",
+          "name": "西側街道",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0,
+              0.25
+            ],
+            [
+              0.25,
+              0.25
+            ],
+            [
+              0.25,
+              0.75
+            ],
+            [
+              0,
+              0.75
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "W",
+              "span": [
+                0.25,
+                0.75
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_sw",
+          "name": "西南街口",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0,
+              0.75
+            ],
+            [
+              0.25,
+              0.75
+            ],
+            [
+              0.25,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "W",
+              "span": [
+                0.75,
+                1
+              ],
+              "portType": "STREET"
+            },
+            {
+              "side": "S",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_ne",
+          "name": "東北街口",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.75,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              0.25
+            ],
+            [
+              0.75,
+              0.25
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "N",
+              "span": [
+                0.75,
+                1
+              ],
+              "portType": "STREET"
+            },
+            {
+              "side": "E",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_e",
+          "name": "東側街道",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": true,
+          "polygon": [
+            [
+              0.75,
+              0.25
+            ],
+            [
+              1,
+              0.25
+            ],
+            [
+              1,
+              0.75
+            ],
+            [
+              0.75,
+              0.75
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "E",
+              "span": [
+                0.25,
+                0.75
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_se",
+          "name": "東南街口",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.75,
+              0.75
+            ],
+            [
+              1,
+              0.75
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0.75,
+              1
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "E",
+              "span": [
+                0.75,
+                1
+              ],
+              "portType": "STREET"
+            },
+            {
+              "side": "S",
+              "span": [
+                0.75,
+                1
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "room_n",
+          "name": "北側室",
+          "type": "INDOOR",
+          "localBuildingId": "bldg_a",
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.3,
+              0
+            ],
+            [
+              0.7,
+              0
+            ],
+            [
+              0.7,
+              0.33
+            ],
+            [
+              0.3,
+              0.33
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "N",
+              "span": [
+                0.3,
+                0.7
+              ],
+              "portType": "BUILDING_OPEN"
+            }
+          ]
+        },
+        {
+          "localId": "room_s",
+          "name": "南側室",
+          "type": "INDOOR",
+          "localBuildingId": "bldg_a",
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.3,
+              0.33
+            ],
+            [
+              0.7,
+              0.33
+            ],
+            [
+              0.7,
+              1
+            ],
+            [
+              0.3,
+              1
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "S",
+              "span": [
+                0.3,
+                0.7
+              ],
+              "portType": "BUILDING_OPEN"
+            }
+          ]
+        }
+      ],
+      "internalLinks": [
+        {
+          "from": "street_nw",
+          "to": "street_w",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "street_w",
+          "to": "street_sw",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "street_ne",
+          "to": "street_e",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "street_e",
+          "to": "street_se",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "room_n",
+          "to": "room_s",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "room_s",
+          "to": "street_w",
+          "type": "DOOR",
+          "isOpen": false
+        },
+        {
+          "from": "room_s",
+          "to": "street_e",
+          "type": "DOOR",
+          "isOpen": false
+        }
+      ]
+    },
+    "6C": {
+      "id": "6C",
+      "template": "PARALLEL_STREETS_2ROOM",
+      "zones": [
+        {
+          "localId": "street_nw",
+          "name": "西北街口",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0,
+              0
+            ],
+            [
+              0.25,
+              0
+            ],
+            [
+              0.25,
+              0.25
+            ],
+            [
+              0,
+              0.25
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "N",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            },
+            {
+              "side": "W",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_w",
+          "name": "西側街道",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": true,
+          "polygon": [
+            [
+              0,
+              0.25
+            ],
+            [
+              0.25,
+              0.25
+            ],
+            [
+              0.25,
+              0.75
+            ],
+            [
+              0,
+              0.75
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "W",
+              "span": [
+                0.25,
+                0.75
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_sw",
+          "name": "西南街口",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0,
+              0.75
+            ],
+            [
+              0.25,
+              0.75
+            ],
+            [
+              0.25,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "W",
+              "span": [
+                0.75,
+                1
+              ],
+              "portType": "STREET"
+            },
+            {
+              "side": "S",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_ne",
+          "name": "東北街口",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.75,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              0.25
+            ],
+            [
+              0.75,
+              0.25
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "N",
+              "span": [
+                0.75,
+                1
+              ],
+              "portType": "STREET"
+            },
+            {
+              "side": "E",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_e",
+          "name": "東側街道",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.75,
+              0.25
+            ],
+            [
+              1,
+              0.25
+            ],
+            [
+              1,
+              0.75
+            ],
+            [
+              0.75,
+              0.75
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "E",
+              "span": [
+                0.25,
+                0.75
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_se",
+          "name": "東南街口",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.75,
+              0.75
+            ],
+            [
+              1,
+              0.75
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0.75,
+              1
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "E",
+              "span": [
+                0.75,
+                1
+              ],
+              "portType": "STREET"
+            },
+            {
+              "side": "S",
+              "span": [
+                0.75,
+                1
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "room_n",
+          "name": "北側室",
+          "type": "INDOOR",
+          "localBuildingId": "bldg_a",
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.3,
+              0
+            ],
+            [
+              0.7,
+              0
+            ],
+            [
+              0.7,
+              0.33
+            ],
+            [
+              0.3,
+              0.33
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "N",
+              "span": [
+                0.3,
+                0.7
+              ],
+              "portType": "BUILDING_OPEN"
+            }
+          ]
+        },
+        {
+          "localId": "room_s",
+          "name": "南側室",
+          "type": "INDOOR",
+          "localBuildingId": "bldg_a",
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.3,
+              0.33
+            ],
+            [
+              0.7,
+              0.33
+            ],
+            [
+              0.7,
+              1
+            ],
+            [
+              0.3,
+              1
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "S",
+              "span": [
+                0.3,
+                0.7
+              ],
+              "portType": "BUILDING_OPEN"
+            }
+          ]
+        }
+      ],
+      "internalLinks": [
+        {
+          "from": "street_nw",
+          "to": "street_w",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "street_w",
+          "to": "street_sw",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "street_ne",
+          "to": "street_e",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "street_e",
+          "to": "street_se",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "room_n",
+          "to": "room_s",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "room_s",
+          "to": "street_w",
+          "type": "DOOR",
+          "isOpen": false
+        },
+        {
+          "from": "room_s",
+          "to": "street_e",
+          "type": "DOOR",
+          "isOpen": false
+        }
+      ]
+    },
+    "7B": {
+      "id": "7B",
+      "template": "PERIMETER_STREETS_CENTER_ROOM",
+      "zones": [
+        {
+          "localId": "street_nw",
+          "name": "西北街口",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0,
+              0
+            ],
+            [
+              0.25,
+              0
+            ],
+            [
+              0.25,
+              0.25
+            ],
+            [
+              0,
+              0.25
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "N",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            },
+            {
+              "side": "W",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_n",
+          "name": "北側街道",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.25,
+              0
+            ],
+            [
+              0.75,
+              0
+            ],
+            [
+              0.75,
+              0.25
+            ],
+            [
+              0.25,
+              0.25
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "N",
+              "span": [
+                0.25,
+                0.75
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_ne",
+          "name": "東北街口",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.75,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              0.25
+            ],
+            [
+              0.75,
+              0.25
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "N",
+              "span": [
+                0.75,
+                1
+              ],
+              "portType": "STREET"
+            },
+            {
+              "side": "E",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_w",
+          "name": "西側街道",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0,
+              0.25
+            ],
+            [
+              0.25,
+              0.25
+            ],
+            [
+              0.25,
+              0.75
+            ],
+            [
+              0,
+              0.75
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "W",
+              "span": [
+                0.25,
+                0.75
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_e",
+          "name": "東側街道",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": true,
+          "polygon": [
+            [
+              0.75,
+              0.25
+            ],
+            [
+              1,
+              0.25
+            ],
+            [
+              1,
+              0.75
+            ],
+            [
+              0.75,
+              0.75
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "E",
+              "span": [
+                0.25,
+                0.75
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_sw",
+          "name": "西南街口",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0,
+              0.75
+            ],
+            [
+              0.25,
+              0.75
+            ],
+            [
+              0.25,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "W",
+              "span": [
+                0.75,
+                1
+              ],
+              "portType": "STREET"
+            },
+            {
+              "side": "S",
+              "span": [
+                0,
+                0.25
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_s",
+          "name": "南側街道",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.25,
+              0.75
+            ],
+            [
+              0.75,
+              0.75
+            ],
+            [
+              0.75,
+              1
+            ],
+            [
+              0.25,
+              1
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "S",
+              "span": [
+                0.25,
+                0.75
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "street_se",
+          "name": "東南街口",
+          "type": "OUTDOOR",
+          "localBuildingId": null,
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.75,
+              0.75
+            ],
+            [
+              1,
+              0.75
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0.75,
+              1
+            ]
+          ],
+          "edgePorts": [
+            {
+              "side": "E",
+              "span": [
+                0.75,
+                1
+              ],
+              "portType": "STREET"
+            },
+            {
+              "side": "S",
+              "span": [
+                0.75,
+                1
+              ],
+              "portType": "STREET"
+            }
+          ]
+        },
+        {
+          "localId": "room_center",
+          "name": "中庭建築",
+          "type": "INDOOR",
+          "localBuildingId": "bldg_a",
+          "hasManhole": false,
+          "polygon": [
+            [
+              0.3,
+              0.3
+            ],
+            [
+              0.7,
+              0.3
+            ],
+            [
+              0.7,
+              0.7
+            ],
+            [
+              0.3,
+              0.7
+            ]
+          ],
+          "edgePorts": []
+        }
+      ],
+      "internalLinks": [
+        {
+          "from": "street_nw",
+          "to": "street_n",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "street_n",
+          "to": "street_ne",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "street_ne",
+          "to": "street_e",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "street_e",
+          "to": "street_se",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "street_se",
+          "to": "street_s",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "street_s",
+          "to": "street_sw",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "street_sw",
+          "to": "street_w",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "street_w",
+          "to": "street_nw",
+          "type": "OPEN",
+          "isOpen": true
+        },
+        {
+          "from": "room_center",
+          "to": "street_n",
+          "type": "DOOR",
+          "isOpen": false
+        },
+        {
+          "from": "room_center",
+          "to": "street_s",
+          "type": "DOOR",
+          "isOpen": false
+        }
+      ]
+    }
+  }
+}

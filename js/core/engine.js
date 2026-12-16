@@ -24,6 +24,7 @@ import {
   resolveVehicleDriveRam,
 } from "./combat.js";
 import {
+  consumeActionCost,
   getDangerLevelForXp,
   getEffectsByType,
   getEnemiesInZone,
@@ -43,7 +44,9 @@ import {
   resolveSearchVehicle,
   resolveTurnEndEnvironmentHooks,
   resolveUnloadCargo,
+  resolveUseSkill,
 } from "./topology.js";
+import { TileAssembler } from "./tile_assembler.js";
 
 function createSeededRng(seed) {
   let a = seed >>> 0;
@@ -69,32 +72,44 @@ function deepClone(obj) {
 }
 
 export class CoreEngine {
-  static applyMission(baseGameData, missionDef) {
+  static applyMission(baseGameData, missionDef, tileDefinitions = null) {
     const merged = deepClone(baseGameData);
     if (!missionDef) return merged;
 
-    if (missionDef.zones) {
-      merged.zones = deepClone(missionDef.zones);
+    if (Array.isArray(missionDef.boardLayout) && missionDef.boardLayout.length > 0 && tileDefinitions) {
+      const assembled = TileAssembler.buildBoard(tileDefinitions, missionDef);
+      merged.zones = assembled.zones;
+      merged.links = assembled.links;
+      merged.boardTiles = assembled.boardTiles;
+      merged.worldBounds = assembled.worldBounds;
+    } else {
+      if (missionDef.zones) {
+        merged.zones = deepClone(missionDef.zones);
+      }
+      if (missionDef.links) {
+        merged.links = deepClone(missionDef.links);
+      }
+      if (missionDef.boardTiles !== undefined) {
+        merged.boardTiles = deepClone(missionDef.boardTiles);
+      } else if (!Array.isArray(merged.boardTiles)) {
+        merged.boardTiles = [];
+      }
+      if (missionDef.worldBounds !== undefined) {
+        merged.worldBounds = deepClone(missionDef.worldBounds);
+      }
     }
-    if (missionDef.links) {
-      merged.links = deepClone(missionDef.links);
-    }
+
     if (missionDef.vehicles !== undefined) {
       merged.vehicles = deepClone(missionDef.vehicles);
     } else if (!Array.isArray(merged.vehicles)) {
       merged.vehicles = [];
-    }
-    if (missionDef.boardTiles !== undefined) {
-      merged.boardTiles = deepClone(missionDef.boardTiles);
-    } else if (!Array.isArray(merged.boardTiles)) {
-      merged.boardTiles = [];
     }
     if (missionDef.mysteryPool !== undefined) {
       merged.mysteryPool = deepClone(missionDef.mysteryPool);
     }
 
     const missionScenario = deepClone(missionDef.scenario || {});
-    for (const metaKey of ["id", "missionNo", "title", "subtitle", "difficulty", "description", "startZoneId"]) {
+    for (const metaKey of ["id", "missionNo", "number", "title", "subtitle", "difficulty", "description", "startZoneId"]) {
       if (missionDef[metaKey] !== undefined && missionScenario[metaKey] === undefined) {
         missionScenario[metaKey] = deepClone(missionDef[metaKey]);
       }
@@ -133,7 +148,7 @@ export class CoreEngine {
 
   constructor(gameData, options = {}) {
     const effectiveData = options.mission
-      ? CoreEngine.applyMission(gameData, options.mission)
+      ? CoreEngine.applyMission(gameData, options.mission, options.tileDefinitions || null)
       : gameData;
     this.gameData = Object.freeze(deepClone(effectiveData));
     this.rng = typeof options.seed === "number" ? createSeededRng(options.seed) : Math.random;
@@ -228,6 +243,16 @@ export class CoreEngine {
       }
     }
 
+    const computeInitialResolvedTiers = (sDef) => {
+      const tiers = [];
+      for (const lvl of gd.dangerLevels || []) {
+        if ((lvl.minXp ?? 0) <= 0 && (sDef.skills?.[lvl.id]?.length || 0) <= 1) {
+          tiers.push(lvl.id);
+        }
+      }
+      return tiers;
+    };
+
     const survivors = {};
     for (const sId of rosterIds) {
       const sDef = gd.survivors[sId];
@@ -260,6 +285,10 @@ export class CoreEngine {
         },
         armorSave: sDef.armorSave ?? null,
         skills: deepClone(sDef.skills || {}),
+        chosenSkills: [],
+        resolvedSkillTiers: computeInitialResolvedTiers(sDef),
+        reorganizeSessionActive: false,
+        freeReorganizeAvailable: false,
         visual: deepClone(sDef.visual || {}),
         turnDone: false,
         apSpentThisTurn: false,
@@ -322,6 +351,7 @@ export class CoreEngine {
       links,
       vehicles,
       boardTiles: deepClone(gd.boardTiles || []),
+      worldBounds: gd.worldBounds ? deepClone(gd.worldBounds) : null,
       escapedZombies: 0,
       openedBuildings,
       survivors,
@@ -334,6 +364,7 @@ export class CoreEngine {
       totalObjectives,
       pendingDecision: null,
       pendingItemQueue: [],
+      pendingSkillChoices: [],
       zombiePhaseQueue: [],
       logs: [
         {
@@ -345,6 +376,37 @@ export class CoreEngine {
     };
 
     return state;
+  }
+
+  exportSaveState() {
+    return {
+      version: 2,
+      missionId: this.gameData.scenario?.id || null,
+      nextEnemyInstanceSeq: this.nextEnemyInstanceSeq,
+      state: deepClone(this.state),
+    };
+  }
+
+  importSaveState(snapshot) {
+    if (
+      !snapshot ||
+      typeof snapshot !== "object" ||
+      !snapshot.state ||
+      !snapshot.state.zones ||
+      !snapshot.state.survivors
+    ) {
+      return { ok: false, reason: "無效的存檔快照格式" };
+    }
+    this.state = deepClone(snapshot.state);
+    this.nextEnemyInstanceSeq =
+      typeof snapshot.nextEnemyInstanceSeq === "number"
+        ? snapshot.nextEnemyInstanceSeq
+        : (this.state.enemies?.length || 0) + 1;
+    if (!Array.isArray(this.state.pendingSkillChoices)) {
+      this.state.pendingSkillChoices = [];
+    }
+    this.emit();
+    return { ok: true };
   }
 
   recruitRandomSurvivor(zoneId) {
@@ -359,6 +421,9 @@ export class CoreEngine {
     const sId = unusedIds[pickIdx];
     const sDef = this.gameData.survivors[sId];
     const baseMaxAp = sDef.resources?.maxAp ?? 3;
+    const initialResolvedTiers = (this.gameData.dangerLevels || [])
+      .filter((lvl) => (lvl.minXp ?? 0) <= 0 && (sDef.skills?.[lvl.id]?.length || 0) <= 1)
+      .map((lvl) => lvl.id);
     const surv = {
       id: sId,
       name: sDef.name,
@@ -380,6 +445,10 @@ export class CoreEngine {
       },
       armorSave: sDef.armorSave ?? null,
       skills: deepClone(sDef.skills || {}),
+      chosenSkills: [],
+      resolvedSkillTiers: initialResolvedTiers,
+      reorganizeSessionActive: false,
+      freeReorganizeAvailable: false,
       visual: deepClone(sDef.visual || {}),
       turnDone: false,
       apSpentThisTurn: false,
@@ -725,12 +794,8 @@ export class CoreEngine {
     }
   }
 
-  lockActiveSurvivorIfNeeded(survivor) {
-    this.state.activeSurvivorId = survivor.id;
-    this.state.inspectedSurvivorId = survivor.id;
-    this.state.activeLocked = true;
-    survivor.apSpentThisTurn = true;
-    // Update maxAp in case XP crossed a danger tier
+  applySkillPassiveUpgrades(survivor, newlyUnlockedSkillIds = []) {
+    if (!survivor || !survivor.alive) return;
     const newMax = getSurvivorMaxAp(survivor, this.gameData);
     if (newMax > survivor.resources.maxAp) {
       const diff = newMax - survivor.resources.maxAp;
@@ -738,15 +803,105 @@ export class CoreEngine {
       survivor.resources.ap += diff;
       this.log(`⬆️ ${survivor.name} 升級解鎖新技能，最大 AP 提升至 ${newMax}！`);
     }
+    for (const sId of newlyUnlockedSkillIds) {
+      const eff = this.gameData.effects?.[sId];
+      if (eff?.type === "ADD_SLOT") {
+        const count = eff.count || 1;
+        const slotType = eff.slotType || "BAG";
+        for (let i = 0; i < count; i++) {
+          survivor.slotTypes.push(slotType);
+          survivor.slots.push(null);
+        }
+        this.log(`🎒 ${survivor.name} 解鎖【${eff.label || sId}】，新增 ${count} 個 ${slotType} 槽位！`);
+      }
+    }
+  }
+
+  checkLevelUpSkillChoices() {
+    const st = this.state;
+    if (st.phase === "VICTORY" || st.phase === "DEFEAT") return;
+    if (!Array.isArray(st.pendingSkillChoices)) st.pendingSkillChoices = [];
+
+    const levels = this.gameData.dangerLevels || [];
+    for (const surv of Object.values(st.survivors)) {
+      if (!surv.alive) continue;
+      if (!Array.isArray(surv.chosenSkills)) surv.chosenSkills = [];
+      if (!Array.isArray(surv.resolvedSkillTiers)) surv.resolvedSkillTiers = [];
+
+      for (const lvl of levels) {
+        if (surv.xp < lvl.minXp) continue;
+        if (surv.resolvedSkillTiers.includes(lvl.id)) continue;
+
+        const skillIds = surv.skills?.[lvl.id] || [];
+        if (skillIds.length <= 1) {
+          surv.resolvedSkillTiers.push(lvl.id);
+          this.applySkillPassiveUpgrades(surv, skillIds);
+        } else {
+          const alreadyQueued = st.pendingSkillChoices.some(
+            (q) => q.survivorId === surv.id && q.tierId === lvl.id
+          );
+          const isCurrent =
+            st.pendingDecision?.type === "CHOOSE_LEVEL_SKILL" &&
+            st.pendingDecision.survivorId === surv.id &&
+            st.pendingDecision.tierId === lvl.id;
+          if (!alreadyQueued && !isCurrent) {
+            st.pendingSkillChoices.push({
+              survivorId: surv.id,
+              tierId: lvl.id,
+              skillIds: [...skillIds],
+            });
+          }
+        }
+      }
+    }
+
+    this.pumpPendingSkillChoices();
+  }
+
+  pumpPendingSkillChoices() {
+    const st = this.state;
+    if (st.pendingDecision || st.phase === "VICTORY" || st.phase === "DEFEAT") return;
+    if (!Array.isArray(st.pendingSkillChoices) || st.pendingSkillChoices.length === 0) return;
+
+    while (st.pendingSkillChoices.length > 0) {
+      const next = st.pendingSkillChoices.shift();
+      const surv = st.survivors[next.survivorId];
+      if (!surv || !surv.alive) continue;
+      if (surv.resolvedSkillTiers?.includes(next.tierId)) continue;
+      const tierDef = (this.gameData.dangerLevels || []).find((l) => l.id === next.tierId);
+      st.pendingDecision = {
+        type: "CHOOSE_LEVEL_SKILL",
+        survivorId: surv.id,
+        tierId: next.tierId,
+        skillIds: [...next.skillIds],
+        message: `⬆️ ${surv.name} 晉升至【${tierDef?.label || next.tierId}】！請從以下技能中選擇 1 項解鎖：`,
+      };
+      return;
+    }
+  }
+
+  lockActiveSurvivorIfNeeded(survivor) {
+    this.state.activeSurvivorId = survivor.id;
+    this.state.inspectedSurvivorId = survivor.id;
+    this.state.activeLocked = true;
+    survivor.apSpentThisTurn = true;
+    this.applySkillPassiveUpgrades(survivor);
   }
 
   autoAdvanceActiveSurvivor() {
     const active = this.state.survivors[this.state.activeSurvivorId];
-    if (active && active.alive && !active.turnDone && active.resources.ap > 0) {
+    if (
+      active &&
+      active.alive &&
+      !active.turnDone &&
+      (active.resources.ap > 0 || active.reorganizeSessionActive)
+    ) {
       return;
     }
     if (active && active.alive && active.resources.ap <= 0) {
       active.turnDone = true;
+      active.reorganizeSessionActive = false;
+      active.freeReorganizeAvailable = false;
     }
     this.state.activeLocked = false;
     const next = Object.values(this.state.survivors).find((s) => s.alive && !s.turnDone);
@@ -801,6 +956,7 @@ export class CoreEngine {
     // Pending decision resolution
     if (st.pendingDecision) {
       const res = this.resolvePendingDecision(action);
+      this.checkLevelUpSkillChoices();
       this.checkVictoryOrDefeat();
       this.emit();
       return res;
@@ -832,15 +988,30 @@ export class CoreEngine {
       const surv = st.survivors[action.survivorId || st.activeSurvivorId];
       if (surv) {
         surv.xp += action.amount || 7;
-        const newMax = getSurvivorMaxAp(surv, this.gameData);
-        if (newMax > surv.resources.maxAp) {
-          surv.resources.ap += newMax - surv.resources.maxAp;
-          surv.resources.maxAp = newMax;
-        }
         this.log(`🧪 [QA] ${surv.name} 獲得 +${action.amount || 7} XP（總計 ${surv.xp} XP）。`);
+        this.checkLevelUpSkillChoices();
       }
+      this.checkVictoryOrDefeat();
       this.emit();
       return { ok: true };
+    }
+    if (action.type === "QA_SPAWN_HORDE") {
+      const targetZoneId =
+        action.zoneId ||
+        st.survivors[st.activeSurvivorId]?.zoneId ||
+        Object.keys(st.zones)[0];
+      const enemyId = action.enemyId || Object.keys(this.gameData.enemies || {})[0];
+      const eDef = this.gameData.enemies?.[enemyId];
+      if (!targetZoneId || !st.zones[targetZoneId] || !eDef) {
+        return { ok: false, reason: "無效的屍潮生成區域或敵人類型" };
+      }
+      const count = Math.max(1, Math.min(100, Number(action.count) || 28));
+      for (let i = 0; i < count; i++) {
+        st.enemies.push(this.createEnemyInstance(enemyId, targetZoneId, false));
+      }
+      this.log(`🧪 [QA] 已於【${st.zones[targetZoneId].name}】生成 ${count} 隻【${eDef.name}】屍潮！`);
+      this.emit();
+      return { ok: true, count, zoneId: targetZoneId, enemyId };
     }
 
     if (st.phase !== "PLAYER_PHASE") {
@@ -883,6 +1054,16 @@ export class CoreEngine {
       return { ok: false, reason: "目前處於唯讀檢視模式，請先返回當前行動角色" };
     }
 
+    const REORG_SESSION_SAFE_ACTIONS = new Set([
+      "UNLOCK_REORGANIZE",
+      "LOCK_REORGANIZE",
+      "REORGANIZE_OR_TRADE",
+      "DISCARD_ITEM",
+    ]);
+    if (!REORG_SESSION_SAFE_ACTIONS.has(action.type) && survivor.reorganizeSessionActive) {
+      survivor.reorganizeSessionActive = false;
+    }
+
     const cbs = this.getCallbacks();
     let result = { ok: false, reason: `未知指令：${action.type}` };
 
@@ -907,6 +1088,36 @@ export class CoreEngine {
         result = resolveCraft(st, this.gameData, survivor, action.slotA, action.slotB, cbs);
         if (result.ok) this.lockActiveSurvivorIfNeeded(survivor);
         break;
+      case "UNLOCK_REORGANIZE": {
+        if (survivor.reorganizeSessionActive) {
+          result = { ok: true, apSpent: 0, alreadyUnlocked: true };
+          break;
+        }
+        if (survivor.freeReorganizeAvailable) {
+          survivor.freeReorganizeAvailable = false;
+          survivor.reorganizeSessionActive = true;
+          this.lockActiveSurvivorIfNeeded(survivor);
+          this.log(`🎒 ${survivor.name} 使用搜尋附贈的免費整理（0 AP），已解鎖本回合裝備整理與同格交易！`);
+          result = { ok: true, apSpent: 0 };
+        } else {
+          const apCost = this.gameData.rules?.defaultReorganizeApCost ?? 1;
+          const costRes = consumeActionCost(survivor, this.gameData, "REORGANIZE_OR_TRADE", apCost);
+          if (!costRes.ok) {
+            result = costRes;
+          } else {
+            survivor.reorganizeSessionActive = true;
+            this.lockActiveSurvivorIfNeeded(survivor);
+            this.log(`🎒 ${survivor.name} 消耗 ${costRes.apSpent} AP 解鎖裝備整理與同格交易模式（後續交換 0 AP）！`);
+            result = { ok: true, apSpent: costRes.apSpent };
+          }
+        }
+        break;
+      }
+      case "LOCK_REORGANIZE":
+        survivor.reorganizeSessionActive = false;
+        this.log(`🔒 ${survivor.name} 結束裝備整理模式。`);
+        result = { ok: true };
+        break;
       case "REORGANIZE_OR_TRADE":
         result = resolveReorganizeOrTrade(st, this.gameData, survivor, action, cbs.log);
         if (result.ok) this.lockActiveSurvivorIfNeeded(survivor);
@@ -926,6 +1137,10 @@ export class CoreEngine {
             st.pendingDecision = result.pendingDecision;
           }
         }
+        break;
+      case "USE_SKILL":
+        result = resolveUseSkill(st, this.gameData, survivor, action, cbs);
+        if (result.ok) this.lockActiveSurvivorIfNeeded(survivor);
         break;
       case "MAKE_NOISE": {
         if (survivor.resources.ap < 1) {
@@ -970,6 +1185,8 @@ export class CoreEngine {
         break;
       case "END_SURVIVOR_TURN":
         survivor.turnDone = true;
+        survivor.reorganizeSessionActive = false;
+        survivor.freeReorganizeAvailable = false;
         st.activeLocked = false;
         this.log(`⏭️ ${survivor.name} 結束本回合行動。`);
         this.autoAdvanceActiveSurvivor();
@@ -979,8 +1196,14 @@ export class CoreEngine {
         break;
     }
 
-    if (result.ok && !st.pendingDecision) {
-      this.autoAdvanceActiveSurvivor();
+    if (result.ok) {
+      if (action.type !== "SEARCH" && !REORG_SESSION_SAFE_ACTIONS.has(action.type)) {
+        survivor.freeReorganizeAvailable = false;
+      }
+      this.checkLevelUpSkillChoices();
+      if (!st.pendingDecision) {
+        this.autoAdvanceActiveSurvivor();
+      }
     }
 
     this.checkVictoryOrDefeat();
@@ -1156,6 +1379,37 @@ export class CoreEngine {
       return { ok: true };
     }
 
+    if (dec.type === "CHOOSE_LEVEL_SKILL" && action.type === "RESOLVE_SKILL_CHOICE") {
+      if (!dec.skillIds.includes(action.skillId)) {
+        return { ok: false, reason: "無效的升級技能選項" };
+      }
+      const surv = st.survivors[dec.survivorId];
+      st.pendingDecision = null;
+      if (surv) {
+        if (!Array.isArray(surv.chosenSkills)) surv.chosenSkills = [];
+        if (!Array.isArray(surv.resolvedSkillTiers)) surv.resolvedSkillTiers = [];
+        if (!surv.chosenSkills.includes(action.skillId)) {
+          surv.chosenSkills.push(action.skillId);
+        }
+        if (!surv.resolvedSkillTiers.includes(dec.tierId)) {
+          surv.resolvedSkillTiers.push(dec.tierId);
+        }
+        const eff = this.gameData.effects?.[action.skillId];
+        this.log(
+          `🌟 ${surv.name} 在【${dec.tierId}】階段選擇並解鎖技能：【${eff?.label || action.skillId}】！`
+        );
+        this.applySkillPassiveUpgrades(surv, [action.skillId]);
+      }
+      this.pumpPendingSkillChoices();
+      if (!st.pendingDecision) {
+        this.pumpPendingItemQueue();
+      }
+      if (!st.pendingDecision && st.phase === "PLAYER_PHASE") {
+        this.autoAdvanceActiveSurvivor();
+      }
+      return { ok: true };
+    }
+
     return { ok: false, reason: `請先處理當前待決策事件（${dec.type}）` };
   }
 
@@ -1164,6 +1418,8 @@ export class CoreEngine {
     st.activeLocked = false;
     for (const surv of Object.values(st.survivors)) {
       surv.phaseToughUsed = false;
+      surv.reorganizeSessionActive = false;
+      surv.freeReorganizeAvailable = false;
     }
 
     this.log(`--- 進入第 ${st.turn} 回合：喪屍階段 ---`);
@@ -1406,6 +1662,8 @@ export class CoreEngine {
       surv.freeActionsUsed = {};
       surv.turnSkillUses = {};
       surv.phaseToughUsed = false;
+      surv.reorganizeSessionActive = false;
+      surv.freeReorganizeAvailable = false;
     }
 
     this.checkVictoryOrDefeat();

@@ -1,181 +1,140 @@
 {
-  "version": "1.0.0",
+  "version": "2.0.0",
   "missions": [
     {
       "id": "mission_01",
       "number": 1,
       "title": "任務 01：街區",
       "difficulty": "簡單",
-      "recommendedPlayers": "4+ 名玩家",
+      "recommendedPlayers": "4+",
       "description": "在封鎖街區內收集所有目標物與三種生存物資（速食罐頭、大米、飲用水），並全員撤離至撤離廣場。",
-      "boardTiles": [
-        { "tileCode": "1B", "x": 170, "y": 20, "w": 250, "h": 250, "rotation": 0 },
-        { "tileCode": "2B", "x": 420, "y": 20, "w": 250, "h": 250, "rotation": 0 },
-        { "tileCode": "4B", "x": 170, "y": 270, "w": 250, "h": 250, "rotation": 90 },
-        { "tileCode": "5C", "x": 420, "y": 270, "w": 250, "h": 250, "rotation": 0 }
+      "boardLayout": [
+        {
+          "tileId": "1B",
+          "col": 0,
+          "row": 0,
+          "rotation": 0
+        },
+        {
+          "tileId": "2B",
+          "col": 1,
+          "row": 0,
+          "rotation": 0
+        },
+        {
+          "tileId": "4B",
+          "col": 0,
+          "row": 1,
+          "rotation": 90
+        },
+        {
+          "tileId": "5C",
+          "col": 1,
+          "row": 1,
+          "rotation": 0
+        }
       ],
-      "zones": {
-        "m1_start_street": {
+      "zoneOverrides": {
+        "t_0_0_street_n": {
           "name": "起始街口",
-          "type": "OUTDOOR",
-          "buildingId": null,
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": true,
-          "spawnPoint": false,
-          "spawnActive": true,
-          "spawnPointColor": null,
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
           "isStart": true,
-          "objectives": [],
-          "initialEnemies": [],
-          "layout": { "x": 60, "y": 60, "w": 170, "h": 130 }
+          "hasManhole": true
         },
-        "m1_market": {
+        "t_0_0_room_n": {
           "name": "街角超市",
-          "type": "INDOOR",
-          "buildingId": "bldg_m1_market",
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": false,
-          "spawnPoint": false,
-          "spawnActive": true,
-          "spawnPointColor": null,
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
           "objectives": [
-            { "id": "obj_m1_1", "name": "物資清單 A", "color": "RED", "xpReward": 5, "onActivateEffect": null, "unlocksColor": null, "isMystery": false }
-          ],
-          "initialEnemies": [],
-          "layout": { "x": 60, "y": 230, "w": 170, "h": 130 }
+            {
+              "id": "obj_m1_1",
+              "name": "物資清單 A",
+              "color": "RED",
+              "xpReward": 5,
+              "onActivateEffect": null,
+              "unlocksColor": null,
+              "isMystery": false
+            }
+          ]
         },
-        "m1_avenue": {
+        "t_1_0_street_n": {
           "name": "中央大道",
-          "type": "OUTDOOR",
-          "buildingId": null,
-          "status": "ACTIVE",
-          "tags": [],
           "hasManhole": true,
-          "spawnPoint": false,
-          "spawnActive": true,
-          "spawnPointColor": null,
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
-          "objectives": [],
-          "initialEnemies": [{ "enemyId": "walker", "count": 2 }],
-          "layout": { "x": 310, "y": 60, "w": 200, "h": 130 }
+          "initialEnemies": [
+            {
+              "enemyId": "walker",
+              "count": 2
+            }
+          ]
         },
-        "m1_apartment": {
+        "t_1_0_room_ne": {
           "name": "紅磚公寓",
-          "type": "INDOOR",
-          "buildingId": "bldg_m1_apartment",
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": false,
-          "spawnPoint": false,
-          "spawnActive": true,
-          "spawnPointColor": null,
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
           "objectives": [
-            { "id": "obj_m1_2", "name": "物資清單 B", "color": "RED", "xpReward": 5, "onActivateEffect": null, "unlocksColor": null, "isMystery": false }
-          ],
-          "initialEnemies": [],
-          "layout": { "x": 310, "y": 230, "w": 200, "h": 130 }
+            {
+              "id": "obj_m1_2",
+              "name": "物資清單 B",
+              "color": "RED",
+              "xpReward": 5,
+              "onActivateEffect": null,
+              "unlocksColor": null,
+              "isMystery": false
+            }
+          ]
         },
-        "m1_depot": {
+        "t_1_1_room_s": {
           "name": "南側倉儲",
-          "type": "INDOOR",
-          "buildingId": "bldg_m1_depot",
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": false,
-          "spawnPoint": false,
-          "spawnActive": true,
-          "spawnPointColor": null,
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
           "objectives": [
-            { "id": "obj_m1_3", "name": "物資清單 C", "color": "RED", "xpReward": 5, "onActivateEffect": null, "unlocksColor": null, "isMystery": false }
-          ],
-          "initialEnemies": [],
-          "layout": { "x": 310, "y": 390, "w": 200, "h": 120 }
+            {
+              "id": "obj_m1_3",
+              "name": "物資清單 C",
+              "color": "RED",
+              "xpReward": 5,
+              "onActivateEffect": null,
+              "unlocksColor": null,
+              "isMystery": false
+            }
+          ]
         },
-        "m1_alley_spawn": {
+        "t_1_0_street_e": {
           "name": "東北暗巷",
-          "type": "OUTDOOR",
-          "buildingId": null,
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": false,
           "spawnPoint": true,
           "spawnActive": true,
           "spawnPointColor": "RED",
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
-          "objectives": [],
-          "initialEnemies": [{ "enemyId": "walker", "count": 1 }],
-          "layout": { "x": 580, "y": 60, "w": 190, "h": 130 }
+          "initialEnemies": [
+            {
+              "enemyId": "walker",
+              "count": 1
+            }
+          ]
         },
-        "m1_exit_plaza": {
+        "t_1_1_street_se": {
           "name": "撤離廣場",
-          "type": "OUTDOOR",
-          "buildingId": null,
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": false,
           "spawnPoint": true,
           "spawnActive": true,
           "spawnPointColor": "RED",
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": true,
-          "isStart": false,
-          "objectives": [],
-          "initialEnemies": [],
-          "layout": { "x": 580, "y": 230, "w": 190, "h": 130 }
+          "isExit": true
         }
       },
-      "links": [
-        { "from": "m1_start_street", "to": "m1_avenue", "type": "OPEN", "isOpen": true, "hasBeenOpened": true, "targetBuildingId": null, "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m1_start_street", "to": "m1_market", "type": "DOOR", "isOpen": false, "hasBeenOpened": false, "targetBuildingId": "bldg_m1_market", "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m1_avenue", "to": "m1_apartment", "type": "DOOR", "isOpen": false, "hasBeenOpened": false, "targetBuildingId": "bldg_m1_apartment", "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m1_avenue", "to": "m1_alley_spawn", "type": "OPEN", "isOpen": true, "hasBeenOpened": true, "targetBuildingId": null, "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m1_apartment", "to": "m1_depot", "type": "DOOR", "isOpen": false, "hasBeenOpened": false, "targetBuildingId": "bldg_m1_depot", "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m1_alley_spawn", "to": "m1_exit_plaza", "type": "OPEN", "isOpen": true, "hasBeenOpened": true, "targetBuildingId": null, "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m1_apartment", "to": "m1_exit_plaza", "type": "DOOR", "isOpen": false, "hasBeenOpened": false, "targetBuildingId": "bldg_m1_apartment", "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false }
-      ],
+      "doorOverrides": [],
       "vehicles": [],
       "mysteryPool": [],
       "scenario": {
         "title": "任務 01：街區",
         "allowDriving": false,
         "maxEscapedZombies": null,
-        "requiredFoodItems": ["canned_food", "rice", "water"],
+        "requiredFoodItems": [
+          "canned_food",
+          "rice",
+          "water"
+        ],
         "requiredCargoCount": null,
         "targetZoneId": null,
         "requiredDangerLevel": null,
-        "victoryConditions": ["ALL_OBJECTIVES_COLLECTED", "FOOD_REQUIREMENTS_MET", "ALL_EXTRACTED"],
-        "defeatConditions": ["ALL_SURVIVORS_DEAD"]
+        "victoryConditions": [
+          "ALL_OBJECTIVES_COLLECTED",
+          "FOOD_REQUIREMENTS_MET",
+          "ALL_EXTRACTED"
+        ],
+        "defeatConditions": [
+          "ALL_SURVIVORS_DEAD"
+        ]
       }
     },
     {
@@ -183,186 +142,134 @@
       "number": 2,
       "title": "任務 02：Y區域",
       "difficulty": "簡單",
-      "recommendedPlayers": "4+ 名玩家",
-      "description": "穿越 Y 字形封鎖區並全員抵達撤離閘門。所有目標物皆為急救包，啟動後可立即治療 1 點傷勢。",
-      "boardTiles": [
-        { "tileCode": "1C", "x": 45, "y": 20, "w": 250, "h": 250, "rotation": 0 },
-        { "tileCode": "2B", "x": 295, "y": 20, "w": 250, "h": 250, "rotation": 0 },
-        { "tileCode": "4B", "x": 545, "y": 20, "w": 250, "h": 250, "rotation": 0 },
-        { "tileCode": "4C", "x": 45, "y": 270, "w": 250, "h": 250, "rotation": 0 },
-        { "tileCode": "5D", "x": 295, "y": 270, "w": 250, "h": 250, "rotation": 0 },
-        { "tileCode": "5E", "x": 545, "y": 270, "w": 250, "h": 250, "rotation": 0 }
+      "recommendedPlayers": "4+",
+      "description": "穿越 Y 字型隔離街區，在沿途建築拾取醫療目標回復傷勢，並全員安全抵達撤離閘門。",
+      "boardLayout": [
+        {
+          "tileId": "1C",
+          "col": 0,
+          "row": 0,
+          "rotation": 0
+        },
+        {
+          "tileId": "2B",
+          "col": 1,
+          "row": 0,
+          "rotation": 0
+        },
+        {
+          "tileId": "4B",
+          "col": 2,
+          "row": 0,
+          "rotation": 0
+        },
+        {
+          "tileId": "4C",
+          "col": 0,
+          "row": 1,
+          "rotation": 0
+        },
+        {
+          "tileId": "5D",
+          "col": 1,
+          "row": 1,
+          "rotation": 0
+        },
+        {
+          "tileId": "5E",
+          "col": 2,
+          "row": 1,
+          "rotation": 0
+        }
       ],
-      "zones": {
-        "m2_start": {
+      "zoneOverrides": {
+        "t_0_0_street_nw": {
           "name": "西側入口",
-          "type": "OUTDOOR",
-          "buildingId": null,
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": false,
-          "spawnPoint": false,
-          "spawnActive": true,
-          "spawnPointColor": null,
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": true,
-          "objectives": [],
-          "initialEnemies": [],
-          "layout": { "x": 40, "y": 210, "w": 150, "h": 120 }
+          "isStart": true
         },
-        "m2_clinic": {
+        "t_0_0_room_n": {
           "name": "社區診所",
-          "type": "INDOOR",
-          "buildingId": "bldg_m2_clinic",
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": false,
-          "spawnPoint": false,
-          "spawnActive": true,
-          "spawnPointColor": null,
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
           "objectives": [
-            { "id": "obj_m2_heal_1", "name": "戰地急救箱", "color": "RED", "xpReward": 5, "onActivateEffect": "HEAL_1_WOUND", "unlocksColor": null, "isMystery": false }
-          ],
-          "initialEnemies": [],
-          "layout": { "x": 40, "y": 50, "w": 150, "h": 120 }
+            {
+              "id": "obj_m2_heal_1",
+              "name": "戰地急救箱",
+              "color": "RED",
+              "xpReward": 5,
+              "onActivateEffect": "HEAL_1_WOUND",
+              "unlocksColor": null,
+              "isMystery": false
+            }
+          ]
         },
-        "m2_junction": {
+        "t_1_0_street_n": {
           "name": "Y 字岔路口",
-          "type": "OUTDOOR",
-          "buildingId": null,
-          "status": "ACTIVE",
-          "tags": [],
           "hasManhole": true,
-          "spawnPoint": false,
-          "spawnActive": true,
-          "spawnPointColor": null,
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
-          "objectives": [],
-          "initialEnemies": [{ "enemyId": "walker", "count": 2 }],
-          "layout": { "x": 230, "y": 210, "w": 160, "h": 120 }
+          "initialEnemies": [
+            {
+              "enemyId": "walker",
+              "count": 2
+            }
+          ]
         },
-        "m2_north_branch": {
+        "t_2_0_street_e": {
           "name": "北側支道",
-          "type": "OUTDOOR",
-          "buildingId": null,
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": false,
           "spawnPoint": true,
           "spawnActive": true,
           "spawnPointColor": "RED",
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
-          "objectives": [],
-          "initialEnemies": [{ "enemyId": "walker", "count": 1 }],
-          "layout": { "x": 430, "y": 50, "w": 160, "h": 120 }
+          "initialEnemies": [
+            {
+              "enemyId": "walker",
+              "count": 1
+            }
+          ]
         },
-        "m2_pharmacy": {
+        "t_1_0_room_se": {
           "name": "街角藥局",
-          "type": "INDOOR",
-          "buildingId": "bldg_m2_pharmacy",
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": false,
-          "spawnPoint": false,
-          "spawnActive": true,
-          "spawnPointColor": null,
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
           "objectives": [
-            { "id": "obj_m2_heal_2", "name": "醫療血清", "color": "RED", "xpReward": 5, "onActivateEffect": "HEAL_1_WOUND", "unlocksColor": null, "isMystery": false }
-          ],
-          "initialEnemies": [],
-          "layout": { "x": 230, "y": 50, "w": 160, "h": 120 }
+            {
+              "id": "obj_m2_heal_2",
+              "name": "醫療血清",
+              "color": "RED",
+              "xpReward": 5,
+              "onActivateEffect": "HEAL_1_WOUND",
+              "unlocksColor": null,
+              "isMystery": false
+            }
+          ]
         },
-        "m2_south_branch": {
+        "t_1_1_street_e": {
           "name": "南側支道",
-          "type": "OUTDOOR",
-          "buildingId": null,
-          "status": "ACTIVE",
-          "tags": [],
           "hasManhole": true,
-          "spawnPoint": false,
-          "spawnActive": true,
-          "spawnPointColor": null,
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
-          "objectives": [],
-          "initialEnemies": [{ "enemyId": "runner", "count": 1 }],
-          "layout": { "x": 430, "y": 370, "w": 160, "h": 120 }
+          "initialEnemies": [
+            {
+              "enemyId": "runner",
+              "count": 1
+            }
+          ]
         },
-        "m2_shelter": {
+        "t_1_1_room_n": {
           "name": "臨時避難所",
-          "type": "INDOOR",
-          "buildingId": "bldg_m2_shelter",
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": false,
-          "spawnPoint": false,
-          "spawnActive": true,
-          "spawnPointColor": null,
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
           "objectives": [
-            { "id": "obj_m2_heal_3", "name": "創傷包紮組", "color": "RED", "xpReward": 5, "onActivateEffect": "HEAL_1_WOUND", "unlocksColor": null, "isMystery": false }
-          ],
-          "initialEnemies": [],
-          "layout": { "x": 230, "y": 370, "w": 160, "h": 120 }
+            {
+              "id": "obj_m2_heal_3",
+              "name": "創傷包紮組",
+              "color": "RED",
+              "xpReward": 5,
+              "onActivateEffect": "HEAL_1_WOUND",
+              "unlocksColor": null,
+              "isMystery": false
+            }
+          ]
         },
-        "m2_exit_gate": {
+        "t_2_1_street_se": {
           "name": "Y區撤離閘門",
-          "type": "OUTDOOR",
-          "buildingId": null,
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": false,
           "spawnPoint": true,
           "spawnActive": true,
           "spawnPointColor": "RED",
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": true,
-          "isStart": false,
-          "objectives": [],
-          "initialEnemies": [],
-          "layout": { "x": 640, "y": 210, "w": 160, "h": 120 }
+          "isExit": true
         }
       },
-      "links": [
-        { "from": "m2_start", "to": "m2_clinic", "type": "DOOR", "isOpen": false, "hasBeenOpened": false, "targetBuildingId": "bldg_m2_clinic", "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m2_start", "to": "m2_junction", "type": "OPEN", "isOpen": true, "hasBeenOpened": true, "targetBuildingId": null, "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m2_junction", "to": "m2_pharmacy", "type": "DOOR", "isOpen": false, "hasBeenOpened": false, "targetBuildingId": "bldg_m2_pharmacy", "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m2_junction", "to": "m2_north_branch", "type": "OPEN", "isOpen": true, "hasBeenOpened": true, "targetBuildingId": null, "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m2_junction", "to": "m2_south_branch", "type": "OPEN", "isOpen": true, "hasBeenOpened": true, "targetBuildingId": null, "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m2_junction", "to": "m2_shelter", "type": "DOOR", "isOpen": false, "hasBeenOpened": false, "targetBuildingId": "bldg_m2_shelter", "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m2_north_branch", "to": "m2_exit_gate", "type": "OPEN", "isOpen": true, "hasBeenOpened": true, "targetBuildingId": null, "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m2_south_branch", "to": "m2_exit_gate", "type": "OPEN", "isOpen": true, "hasBeenOpened": true, "targetBuildingId": null, "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false }
-      ],
+      "doorOverrides": [],
       "vehicles": [],
       "mysteryPool": [],
       "scenario": {
@@ -373,8 +280,12 @@
         "requiredCargoCount": null,
         "targetZoneId": null,
         "requiredDangerLevel": null,
-        "victoryConditions": ["ALL_EXTRACTED"],
-        "defeatConditions": ["ALL_SURVIVORS_DEAD"]
+        "victoryConditions": [
+          "ALL_EXTRACTED"
+        ],
+        "defeatConditions": [
+          "ALL_SURVIVORS_DEAD"
+        ]
       }
     },
     {
@@ -382,170 +293,131 @@
       "number": 3,
       "title": "任務 03：喪屍城中的24小時競賽",
       "difficulty": "中等",
-      "recommendedPlayers": "4+ 名玩家",
-      "description": "駕駛警車與改裝跑車在城市賽道中衝鋒殺敵！任意一位倖存者率先達到紅色警戒（43 XP）即宣告勝利。",
-      "boardTiles": [
-        { "tileCode": "3B", "x": 45, "y": 20, "w": 250, "h": 250, "rotation": 0 },
-        { "tileCode": "3C", "x": 295, "y": 20, "w": 250, "h": 250, "rotation": 0 },
-        { "tileCode": "6B", "x": 545, "y": 20, "w": 250, "h": 250, "rotation": 0 },
-        { "tileCode": "6C", "x": 45, "y": 270, "w": 250, "h": 250, "rotation": 0 },
-        { "tileCode": "5B", "x": 295, "y": 270, "w": 250, "h": 250, "rotation": 0 },
-        { "tileCode": "5F", "x": 545, "y": 270, "w": 250, "h": 250, "rotation": 0 }
+      "recommendedPlayers": "4+",
+      "description": "駕駛巡邏警車與拉風跑車在環狀賽道衝鋒清怪，只要任一名存活倖存者率先晉升紅色危險等級（43 XP）即獲勝！",
+      "boardLayout": [
+        {
+          "tileId": "3B",
+          "col": 0,
+          "row": 0,
+          "rotation": 0
+        },
+        {
+          "tileId": "3C",
+          "col": 1,
+          "row": 0,
+          "rotation": 0
+        },
+        {
+          "tileId": "6B",
+          "col": 2,
+          "row": 0,
+          "rotation": 0
+        },
+        {
+          "tileId": "6C",
+          "col": 0,
+          "row": 1,
+          "rotation": 0
+        },
+        {
+          "tileId": "5B",
+          "col": 1,
+          "row": 1,
+          "rotation": 0
+        },
+        {
+          "tileId": "5F",
+          "col": 2,
+          "row": 1,
+          "rotation": 0
+        }
       ],
-      "zones": {
-        "m3_pit_lane": {
+      "zoneOverrides": {
+        "t_0_0_street_n": {
           "name": "起跑維修區",
-          "type": "OUTDOOR",
-          "buildingId": null,
-          "status": "ACTIVE",
-          "tags": ["SEARCHABLE_VEHICLE"],
-          "hasManhole": false,
-          "spawnPoint": false,
-          "spawnActive": true,
-          "spawnPointColor": null,
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
           "isStart": true,
-          "objectives": [],
-          "initialEnemies": [],
-          "layout": { "x": 50, "y": 60, "w": 180, "h": 120 }
+          "tags": [
+            "SEARCHABLE_VEHICLE"
+          ]
         },
-        "m3_north_straight": {
+        "t_1_0_street_n": {
           "name": "北側直線賽道",
-          "type": "OUTDOOR",
-          "buildingId": null,
-          "status": "ACTIVE",
-          "tags": [],
           "hasManhole": true,
-          "spawnPoint": false,
-          "spawnActive": true,
-          "spawnPointColor": null,
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
-          "objectives": [],
-          "initialEnemies": [{ "enemyId": "walker", "count": 2 }],
-          "layout": { "x": 310, "y": 60, "w": 200, "h": 120 }
+          "initialEnemies": [
+            {
+              "enemyId": "walker",
+              "count": 2
+            }
+          ]
         },
-        "m3_east_chicane": {
+        "t_2_0_street_e": {
           "name": "東側減速彎",
-          "type": "OUTDOOR",
-          "buildingId": null,
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": false,
           "spawnPoint": true,
           "spawnActive": true,
           "spawnPointColor": "RED",
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
-          "objectives": [],
-          "initialEnemies": [{ "enemyId": "fatty", "count": 1 }],
-          "layout": { "x": 590, "y": 60, "w": 190, "h": 120 }
+          "initialEnemies": [
+            {
+              "enemyId": "fatty",
+              "count": 1
+            }
+          ]
         },
-        "m3_garage": {
+        "t_1_0_room_garage": {
           "name": "改裝車庫",
-          "type": "INDOOR",
-          "buildingId": "bldg_m3_garage",
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": false,
-          "spawnPoint": false,
-          "spawnActive": true,
-          "spawnPointColor": null,
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
           "objectives": [
-            { "id": "obj_m3_1", "name": "賽道檢查點 A", "color": "RED", "xpReward": 5, "onActivateEffect": null, "unlocksColor": null, "isMystery": false }
-          ],
-          "initialEnemies": [],
-          "layout": { "x": 310, "y": 215, "w": 200, "h": 110 }
+            {
+              "id": "obj_m3_1",
+              "name": "賽道檢查點 A",
+              "color": "RED",
+              "xpReward": 5,
+              "onActivateEffect": null,
+              "unlocksColor": null,
+              "isMystery": false
+            }
+          ]
         },
-        "m3_west_turn": {
+        "t_0_1_street_w": {
           "name": "西側髮夾彎",
-          "type": "OUTDOOR",
-          "buildingId": null,
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": false,
           "spawnPoint": true,
           "spawnActive": true,
           "spawnPointColor": "RED",
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
-          "objectives": [],
-          "initialEnemies": [{ "enemyId": "walker", "count": 2 }],
-          "layout": { "x": 50, "y": 365, "w": 180, "h": 120 }
+          "initialEnemies": [
+            {
+              "enemyId": "walker",
+              "count": 2
+            }
+          ]
         },
-        "m3_south_straight": {
+        "t_1_1_street_n": {
           "name": "南側直線道（跑車位）",
-          "type": "OUTDOOR",
-          "buildingId": null,
-          "status": "ACTIVE",
-          "tags": ["SEARCHABLE_VEHICLE"],
-          "hasManhole": true,
-          "spawnPoint": false,
-          "spawnActive": true,
-          "spawnPointColor": null,
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
-          "objectives": [],
-          "initialEnemies": [],
-          "layout": { "x": 310, "y": 365, "w": 200, "h": 120 }
-        },
-        "m3_showroom": {
-          "name": "跑車展示間",
-          "type": "INDOOR",
-          "buildingId": "bldg_m3_showroom",
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": false,
-          "spawnPoint": false,
-          "spawnActive": true,
-          "spawnPointColor": null,
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
-          "objectives": [
-            { "id": "obj_m3_2", "name": "賽道檢查點 B", "color": "RED", "xpReward": 5, "onActivateEffect": null, "unlocksColor": null, "isMystery": false }
+          "tags": [
+            "SEARCHABLE_VEHICLE"
           ],
-          "initialEnemies": [],
-          "layout": { "x": 590, "y": 365, "w": 190, "h": 120 }
+          "hasManhole": true
+        },
+        "t_2_1_room_n": {
+          "name": "跑車展示間",
+          "objectives": [
+            {
+              "id": "obj_m3_2",
+              "name": "賽道檢查點 B",
+              "color": "RED",
+              "xpReward": 5,
+              "onActivateEffect": null,
+              "unlocksColor": null,
+              "isMystery": false
+            }
+          ]
         }
       },
-      "links": [
-        { "from": "m3_pit_lane", "to": "m3_north_straight", "type": "OPEN", "isOpen": true, "hasBeenOpened": true, "targetBuildingId": null, "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m3_north_straight", "to": "m3_east_chicane", "type": "OPEN", "isOpen": true, "hasBeenOpened": true, "targetBuildingId": null, "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m3_east_chicane", "to": "m3_south_straight", "type": "OPEN", "isOpen": true, "hasBeenOpened": true, "targetBuildingId": null, "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m3_south_straight", "to": "m3_west_turn", "type": "OPEN", "isOpen": true, "hasBeenOpened": true, "targetBuildingId": null, "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m3_west_turn", "to": "m3_pit_lane", "type": "OPEN", "isOpen": true, "hasBeenOpened": true, "targetBuildingId": null, "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m3_north_straight", "to": "m3_garage", "type": "DOOR", "isOpen": false, "hasBeenOpened": false, "targetBuildingId": "bldg_m3_garage", "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m3_south_straight", "to": "m3_showroom", "type": "DOOR", "isOpen": false, "hasBeenOpened": false, "targetBuildingId": "bldg_m3_showroom", "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false }
-      ],
+      "doorOverrides": [],
       "vehicles": [
         {
           "id": "veh_m3_police",
           "type": "POLICE_CAR",
           "name": "巡邏警車",
-          "zoneId": "m3_pit_lane",
+          "zoneId": "t_0_0_street_n",
           "drivable": true,
           "searchExhausted": false,
           "searchLimit": 1,
@@ -559,11 +431,14 @@
           "id": "veh_m3_sports",
           "type": "SPORTS_CAR",
           "name": "拉風跑車",
-          "zoneId": "m3_south_straight",
+          "zoneId": "t_1_1_street_n",
           "drivable": true,
           "searchExhausted": false,
           "searchLimit": 1,
-          "searchDeckSubset": ["gunblade", "evil_twins"],
+          "searchDeckSubset": [
+            "gunblade",
+            "evil_twins"
+          ],
           "cargoCapacity": 0,
           "cargoTags": [],
           "cargoItems": [],
@@ -579,8 +454,12 @@
         "requiredCargoCount": null,
         "targetZoneId": null,
         "requiredDangerLevel": "RED",
-        "victoryConditions": ["ANY_SURVIVOR_DANGER_LEVEL"],
-        "defeatConditions": ["ALL_SURVIVORS_DEAD"]
+        "victoryConditions": [
+          "ANY_SURVIVOR_DANGER_LEVEL"
+        ],
+        "defeatConditions": [
+          "ALL_SURVIVORS_DEAD"
+        ]
       }
     },
     {
@@ -588,169 +467,136 @@
       "number": 4,
       "title": "任務 04：飛車射擊",
       "difficulty": "中等",
-      "recommendedPlayers": "4+ 名玩家",
-      "description": "善用可駕駛載具收集所有目標物，並全員會合於任一已清空喪屍的刷怪點區域即可獲勝。",
-      "boardTiles": [
-        { "tileCode": "1B", "x": 45, "y": 20, "w": 250, "h": 250, "rotation": 0 },
-        { "tileCode": "1C", "x": 295, "y": 20, "w": 250, "h": 250, "rotation": 0 },
-        { "tileCode": "2B", "x": 545, "y": 20, "w": 250, "h": 250, "rotation": 0 },
-        { "tileCode": "2C", "x": 45, "y": 270, "w": 250, "h": 250, "rotation": 0 },
-        { "tileCode": "4D", "x": 295, "y": 270, "w": 250, "h": 250, "rotation": 0 },
-        { "tileCode": "4E", "x": 545, "y": 270, "w": 250, "h": 250, "rotation": 0 }
+      "recommendedPlayers": "4+",
+      "description": "善用車輛機動與火力支援收集所有目標物，並全員集結於已肅清敵人的刷怪點即可突圍獲勝。",
+      "boardLayout": [
+        {
+          "tileId": "1B",
+          "col": 0,
+          "row": 0,
+          "rotation": 0
+        },
+        {
+          "tileId": "1C",
+          "col": 1,
+          "row": 0,
+          "rotation": 0
+        },
+        {
+          "tileId": "2B",
+          "col": 2,
+          "row": 0,
+          "rotation": 0
+        },
+        {
+          "tileId": "2C",
+          "col": 0,
+          "row": 1,
+          "rotation": 0
+        },
+        {
+          "tileId": "4D",
+          "col": 1,
+          "row": 1,
+          "rotation": 0
+        },
+        {
+          "tileId": "4E",
+          "col": 2,
+          "row": 1,
+          "rotation": 0
+        }
       ],
-      "zones": {
-        "m4_start_ave": {
+      "zoneOverrides": {
+        "t_0_0_street_n": {
           "name": "西側林蔭道",
-          "type": "OUTDOOR",
-          "buildingId": null,
-          "status": "ACTIVE",
-          "tags": ["SEARCHABLE_VEHICLE"],
-          "hasManhole": false,
-          "spawnPoint": false,
-          "spawnActive": true,
-          "spawnPointColor": null,
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
           "isStart": true,
-          "objectives": [],
-          "initialEnemies": [],
-          "layout": { "x": 50, "y": 210, "w": 170, "h": 120 }
+          "tags": [
+            "SEARCHABLE_VEHICLE"
+          ]
         },
-        "m4_central_rd": {
+        "t_1_0_street_n": {
           "name": "市中心幹道",
-          "type": "OUTDOOR",
-          "buildingId": null,
-          "status": "ACTIVE",
-          "tags": [],
           "hasManhole": true,
-          "spawnPoint": false,
-          "spawnActive": true,
-          "spawnPointColor": null,
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
-          "objectives": [],
-          "initialEnemies": [{ "enemyId": "walker", "count": 2 }],
-          "layout": { "x": 290, "y": 210, "w": 210, "h": 120 }
+          "initialEnemies": [
+            {
+              "enemyId": "walker",
+              "count": 2
+            }
+          ]
         },
-        "m4_cafe": {
+        "t_0_0_room_n": {
           "name": "轉角咖啡館",
-          "type": "INDOOR",
-          "buildingId": "bldg_m4_cafe",
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": false,
-          "spawnPoint": false,
-          "spawnActive": true,
-          "spawnPointColor": null,
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
           "objectives": [
-            { "id": "obj_m4_1", "name": "武器補給箱", "color": "RED", "xpReward": 5, "onActivateEffect": null, "unlocksColor": null, "isMystery": false }
-          ],
-          "initialEnemies": [],
-          "layout": { "x": 50, "y": 50, "w": 170, "h": 120 }
+            {
+              "id": "obj_m4_1",
+              "name": "武器補給箱",
+              "color": "RED",
+              "xpReward": 5,
+              "onActivateEffect": null,
+              "unlocksColor": null,
+              "isMystery": false
+            }
+          ]
         },
-        "m4_bank": {
+        "t_1_0_room_n": {
           "name": "第一商業銀行",
-          "type": "INDOOR",
-          "buildingId": "bldg_m4_bank",
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": false,
-          "spawnPoint": false,
-          "spawnActive": true,
-          "spawnPointColor": null,
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
           "objectives": [
-            { "id": "obj_m4_2", "name": "金庫物資袋", "color": "RED", "xpReward": 5, "onActivateEffect": null, "unlocksColor": null, "isMystery": false }
-          ],
-          "initialEnemies": [],
-          "layout": { "x": 290, "y": 370, "w": 210, "h": 120 }
+            {
+              "id": "obj_m4_2",
+              "name": "金庫物資袋",
+              "color": "RED",
+              "xpReward": 5,
+              "onActivateEffect": null,
+              "unlocksColor": null,
+              "isMystery": false
+            }
+          ]
         },
-        "m4_east_blvd": {
+        "t_2_0_street_n": {
           "name": "東側快車道",
-          "type": "OUTDOOR",
-          "buildingId": null,
-          "status": "ACTIVE",
-          "tags": ["SEARCHABLE_VEHICLE"],
-          "hasManhole": false,
-          "spawnPoint": false,
-          "spawnActive": true,
-          "spawnPointColor": null,
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
-          "objectives": [],
-          "initialEnemies": [{ "enemyId": "runner", "count": 1 }],
-          "layout": { "x": 570, "y": 210, "w": 200, "h": 120 }
+          "tags": [
+            "SEARCHABLE_VEHICLE"
+          ],
+          "initialEnemies": [
+            {
+              "enemyId": "runner",
+              "count": 1
+            }
+          ]
         },
-        "m4_north_spawn": {
+        "t_2_0_street_e": {
           "name": "北側刷怪點",
-          "type": "OUTDOOR",
-          "buildingId": null,
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": false,
           "spawnPoint": true,
           "spawnActive": true,
           "spawnPointColor": "RED",
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
-          "objectives": [],
-          "initialEnemies": [{ "enemyId": "walker", "count": 2 }],
-          "layout": { "x": 290, "y": 50, "w": 210, "h": 120 }
+          "initialEnemies": [
+            {
+              "enemyId": "walker",
+              "count": 2
+            }
+          ]
         },
-        "m4_south_spawn": {
+        "t_2_1_street_se": {
           "name": "東南刷怪點",
-          "type": "OUTDOOR",
-          "buildingId": null,
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": false,
           "spawnPoint": true,
           "spawnActive": true,
           "spawnPointColor": "RED",
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
-          "objectives": [],
-          "initialEnemies": [{ "enemyId": "fatty", "count": 1 }],
-          "layout": { "x": 570, "y": 370, "w": 200, "h": 120 }
+          "initialEnemies": [
+            {
+              "enemyId": "fatty",
+              "count": 1
+            }
+          ]
         }
       },
-      "links": [
-        { "from": "m4_start_ave", "to": "m4_cafe", "type": "DOOR", "isOpen": false, "hasBeenOpened": false, "targetBuildingId": "bldg_m4_cafe", "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m4_start_ave", "to": "m4_central_rd", "type": "OPEN", "isOpen": true, "hasBeenOpened": true, "targetBuildingId": null, "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m4_central_rd", "to": "m4_north_spawn", "type": "OPEN", "isOpen": true, "hasBeenOpened": true, "targetBuildingId": null, "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m4_central_rd", "to": "m4_bank", "type": "DOOR", "isOpen": false, "hasBeenOpened": false, "targetBuildingId": "bldg_m4_bank", "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m4_central_rd", "to": "m4_east_blvd", "type": "OPEN", "isOpen": true, "hasBeenOpened": true, "targetBuildingId": null, "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m4_east_blvd", "to": "m4_south_spawn", "type": "OPEN", "isOpen": true, "hasBeenOpened": true, "targetBuildingId": null, "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false }
-      ],
+      "doorOverrides": [],
       "vehicles": [
         {
           "id": "veh_m4_police",
           "type": "POLICE_CAR",
           "name": "警用巡邏車",
-          "zoneId": "m4_start_ave",
+          "zoneId": "t_0_0_street_n",
           "drivable": true,
           "searchExhausted": false,
           "searchLimit": 1,
@@ -764,11 +610,14 @@
           "id": "veh_m4_sports",
           "type": "SPORTS_CAR",
           "name": "改裝跑車",
-          "zoneId": "m4_east_blvd",
+          "zoneId": "t_2_0_street_n",
           "drivable": true,
           "searchExhausted": false,
           "searchLimit": 1,
-          "searchDeckSubset": ["gunblade", "evil_twins"],
+          "searchDeckSubset": [
+            "gunblade",
+            "evil_twins"
+          ],
           "cargoCapacity": 0,
           "cargoTags": [],
           "cargoItems": [],
@@ -784,8 +633,13 @@
         "requiredCargoCount": null,
         "targetZoneId": null,
         "requiredDangerLevel": null,
-        "victoryConditions": ["ALL_OBJECTIVES_COLLECTED", "ALL_AT_CLEARED_SPAWN"],
-        "defeatConditions": ["ALL_SURVIVORS_DEAD"]
+        "victoryConditions": [
+          "ALL_OBJECTIVES_COLLECTED",
+          "ALL_AT_CLEARED_SPAWN"
+        ],
+        "defeatConditions": [
+          "ALL_SURVIVORS_DEAD"
+        ]
       }
     },
     {
@@ -793,213 +647,168 @@
       "number": 5,
       "title": "任務 05：超級 \"W\"",
       "difficulty": "困難",
-      "recommendedPlayers": "6 名玩家",
-      "description": "這座巨大的 W 形連通辦公大樓一旦破門便會觸發全棟刷怪！謹慎推進並奪取全部 4 個機密目標物。",
-      "boardTiles": [
-        { "tileCode": "5D", "x": 165, "y": 15, "w": 170, "h": 170, "rotation": 0 },
-        { "tileCode": "2C", "x": 335, "y": 15, "w": 170, "h": 170, "rotation": 0 },
-        { "tileCode": "1C", "x": 505, "y": 15, "w": 170, "h": 170, "rotation": 0 },
-        { "tileCode": "7B", "x": 165, "y": 185, "w": 170, "h": 170, "rotation": 0 },
-        { "tileCode": "4C", "x": 335, "y": 185, "w": 170, "h": 170, "rotation": 0 },
-        { "tileCode": "6B", "x": 505, "y": 185, "w": 170, "h": 170, "rotation": 0 },
-        { "tileCode": "5E", "x": 165, "y": 355, "w": 170, "h": 170, "rotation": 0 },
-        { "tileCode": "1B", "x": 335, "y": 355, "w": 170, "h": 170, "rotation": 0 },
-        { "tileCode": "4B", "x": 505, "y": 355, "w": 170, "h": 170, "rotation": 0 }
+      "recommendedPlayers": "6",
+      "description": "深入 3×3 大型複合式 W 大樓收集所有機密檔案；開門後整棟連動建築將湧出大量屍潮，請謹慎規劃推進路線。",
+      "boardLayout": [
+        {
+          "tileId": "5D",
+          "col": 0,
+          "row": 0,
+          "rotation": 0
+        },
+        {
+          "tileId": "2C",
+          "col": 1,
+          "row": 0,
+          "rotation": 0
+        },
+        {
+          "tileId": "1C",
+          "col": 2,
+          "row": 0,
+          "rotation": 0
+        },
+        {
+          "tileId": "7B",
+          "col": 0,
+          "row": 1,
+          "rotation": 0
+        },
+        {
+          "tileId": "4C",
+          "col": 1,
+          "row": 1,
+          "rotation": 0
+        },
+        {
+          "tileId": "6B",
+          "col": 2,
+          "row": 1,
+          "rotation": 0
+        },
+        {
+          "tileId": "5E",
+          "col": 0,
+          "row": 2,
+          "rotation": 0
+        },
+        {
+          "tileId": "1B",
+          "col": 1,
+          "row": 2,
+          "rotation": 0
+        },
+        {
+          "tileId": "4B",
+          "col": 2,
+          "row": 2,
+          "rotation": 0
+        }
       ],
-      "zones": {
-        "m5_start_plaza": {
+      "zoneOverrides": {
+        "t_1_0_street_n": {
           "name": "北側正門廣場",
-          "type": "OUTDOOR",
-          "buildingId": null,
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": true,
-          "spawnPoint": false,
-          "spawnActive": true,
-          "spawnPointColor": null,
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
           "isStart": true,
-          "objectives": [],
-          "initialEnemies": [],
-          "layout": { "x": 340, "y": 30, "w": 160, "h": 100 }
+          "hasManhole": true
         },
-        "m5_w_nw": {
+        "t_0_0_room_n": {
           "name": "W大樓-西北翼",
-          "type": "INDOOR",
-          "buildingId": "bldg_super_w",
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": false,
-          "spawnPoint": false,
-          "spawnActive": true,
-          "spawnPointColor": null,
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
           "objectives": [
-            { "id": "obj_m5_1", "name": "機密檔案 1", "color": "RED", "xpReward": 5, "onActivateEffect": null, "unlocksColor": null, "isMystery": false }
-          ],
-          "initialEnemies": [],
-          "layout": { "x": 130, "y": 160, "w": 150, "h": 100 }
+            {
+              "id": "obj_m5_1",
+              "name": "機密檔案 1",
+              "color": "RED",
+              "xpReward": 5,
+              "onActivateEffect": null,
+              "unlocksColor": null,
+              "isMystery": false
+            }
+          ]
         },
-        "m5_w_sw": {
+        "t_0_2_room_n": {
           "name": "W大樓-西南廳",
-          "type": "INDOOR",
-          "buildingId": "bldg_super_w",
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": false,
-          "spawnPoint": false,
-          "spawnActive": true,
-          "spawnPointColor": null,
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
           "objectives": [
-            { "id": "obj_m5_2", "name": "機密檔案 2", "color": "RED", "xpReward": 5, "onActivateEffect": null, "unlocksColor": null, "isMystery": false }
-          ],
-          "initialEnemies": [],
-          "layout": { "x": 180, "y": 295, "w": 150, "h": 100 }
+            {
+              "id": "obj_m5_2",
+              "name": "機密檔案 2",
+              "color": "RED",
+              "xpReward": 5,
+              "onActivateEffect": null,
+              "unlocksColor": null,
+              "isMystery": false
+            }
+          ]
         },
-        "m5_w_center": {
-          "name": "W大樓-中庭核心",
-          "type": "INDOOR",
-          "buildingId": "bldg_super_w",
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": false,
-          "spawnPoint": false,
-          "spawnActive": true,
-          "spawnPointColor": null,
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
-          "objectives": [],
-          "initialEnemies": [],
-          "layout": { "x": 345, "y": 160, "w": 150, "h": 100 }
+        "t_1_1_room_ne": {
+          "name": "W大樓-中庭核心"
         },
-        "m5_w_se": {
+        "t_2_2_room_se": {
           "name": "W大樓-東南廳",
-          "type": "INDOOR",
-          "buildingId": "bldg_super_w",
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": false,
-          "spawnPoint": false,
-          "spawnActive": true,
-          "spawnPointColor": null,
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
           "objectives": [
-            { "id": "obj_m5_3", "name": "機密檔案 3", "color": "RED", "xpReward": 5, "onActivateEffect": null, "unlocksColor": null, "isMystery": false }
-          ],
-          "initialEnemies": [],
-          "layout": { "x": 510, "y": 295, "w": 150, "h": 100 }
+            {
+              "id": "obj_m5_3",
+              "name": "機密檔案 3",
+              "color": "RED",
+              "xpReward": 5,
+              "onActivateEffect": null,
+              "unlocksColor": null,
+              "isMystery": false
+            }
+          ]
         },
-        "m5_w_ne": {
+        "t_2_0_room_n": {
           "name": "W大樓-東北翼",
-          "type": "INDOOR",
-          "buildingId": "bldg_super_w",
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": false,
-          "spawnPoint": false,
-          "spawnActive": true,
-          "spawnPointColor": null,
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
           "objectives": [
-            { "id": "obj_m5_4", "name": "機密檔案 4", "color": "RED", "xpReward": 5, "onActivateEffect": null, "unlocksColor": null, "isMystery": false }
-          ],
-          "initialEnemies": [],
-          "layout": { "x": 560, "y": 160, "w": 150, "h": 100 }
+            {
+              "id": "obj_m5_4",
+              "name": "機密檔案 4",
+              "color": "RED",
+              "xpReward": 5,
+              "onActivateEffect": null,
+              "unlocksColor": null,
+              "isMystery": false
+            }
+          ]
         },
-        "m5_west_street": {
+        "t_0_1_street_w": {
           "name": "西側外街",
-          "type": "OUTDOOR",
-          "buildingId": null,
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": false,
           "spawnPoint": true,
           "spawnActive": true,
           "spawnPointColor": "RED",
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
-          "objectives": [],
-          "initialEnemies": [{ "enemyId": "walker", "count": 2 }],
-          "layout": { "x": 30, "y": 30, "w": 160, "h": 100 }
+          "initialEnemies": [
+            {
+              "enemyId": "walker",
+              "count": 2
+            }
+          ]
         },
-        "m5_east_street": {
+        "t_2_1_street_e": {
           "name": "東側外街",
-          "type": "OUTDOOR",
-          "buildingId": null,
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": false,
           "spawnPoint": true,
           "spawnActive": true,
           "spawnPointColor": "RED",
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
-          "objectives": [],
-          "initialEnemies": [{ "enemyId": "walker", "count": 2 }],
-          "layout": { "x": 650, "y": 30, "w": 160, "h": 100 }
+          "initialEnemies": [
+            {
+              "enemyId": "walker",
+              "count": 2
+            }
+          ]
         },
-        "m5_south_avenue": {
+        "t_1_2_street_e": {
           "name": "南側大道",
-          "type": "OUTDOOR",
-          "buildingId": null,
-          "status": "ACTIVE",
-          "tags": [],
           "hasManhole": true,
           "spawnPoint": true,
           "spawnActive": true,
           "spawnPointColor": "RED",
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
-          "objectives": [],
-          "initialEnemies": [{ "enemyId": "fatty", "count": 1 }],
-          "layout": { "x": 340, "y": 420, "w": 160, "h": 95 }
+          "initialEnemies": [
+            {
+              "enemyId": "fatty",
+              "count": 1
+            }
+          ]
         }
       },
-      "links": [
-        { "from": "m5_west_street", "to": "m5_start_plaza", "type": "OPEN", "isOpen": true, "hasBeenOpened": true, "targetBuildingId": null, "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m5_start_plaza", "to": "m5_east_street", "type": "OPEN", "isOpen": true, "hasBeenOpened": true, "targetBuildingId": null, "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m5_start_plaza", "to": "m5_w_center", "type": "DOOR", "isOpen": false, "hasBeenOpened": false, "targetBuildingId": "bldg_super_w", "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m5_west_street", "to": "m5_w_nw", "type": "DOOR", "isOpen": false, "hasBeenOpened": false, "targetBuildingId": "bldg_super_w", "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m5_east_street", "to": "m5_w_ne", "type": "DOOR", "isOpen": false, "hasBeenOpened": false, "targetBuildingId": "bldg_super_w", "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m5_w_nw", "to": "m5_w_sw", "type": "OPEN", "isOpen": true, "hasBeenOpened": true, "targetBuildingId": null, "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m5_w_sw", "to": "m5_w_center", "type": "OPEN", "isOpen": true, "hasBeenOpened": true, "targetBuildingId": null, "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m5_w_center", "to": "m5_w_se", "type": "OPEN", "isOpen": true, "hasBeenOpened": true, "targetBuildingId": null, "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m5_w_se", "to": "m5_w_ne", "type": "OPEN", "isOpen": true, "hasBeenOpened": true, "targetBuildingId": null, "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m5_w_sw", "to": "m5_south_avenue", "type": "DOOR", "isOpen": false, "hasBeenOpened": false, "targetBuildingId": "bldg_super_w", "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m5_w_se", "to": "m5_south_avenue", "type": "DOOR", "isOpen": false, "hasBeenOpened": false, "targetBuildingId": "bldg_super_w", "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false }
-      ],
+      "doorOverrides": [],
       "vehicles": [],
       "mysteryPool": [],
       "scenario": {
@@ -1010,8 +819,12 @@
         "requiredCargoCount": null,
         "targetZoneId": null,
         "requiredDangerLevel": null,
-        "victoryConditions": ["ALL_OBJECTIVES_COLLECTED"],
-        "defeatConditions": ["ALL_SURVIVORS_DEAD"]
+        "victoryConditions": [
+          "ALL_OBJECTIVES_COLLECTED"
+        ],
+        "defeatConditions": [
+          "ALL_SURVIVORS_DEAD"
+        ]
       }
     },
     {
@@ -1019,175 +832,140 @@
       "number": 6,
       "title": "任務 06：逃亡",
       "difficulty": "中等",
-      "recommendedPlayers": "4+ 名玩家",
-      "description": "起始營地無法搜索！搜刮 6 份食物補給（大米、罐頭、飲用水）裝入車廂，全員搭車抵達公路撤離點即獲勝。",
-      "boardTiles": [
-        { "tileCode": "1B", "x": 45, "y": 20, "w": 250, "h": 250, "rotation": 0 },
-        { "tileCode": "2C", "x": 295, "y": 20, "w": 250, "h": 250, "rotation": 0 },
-        { "tileCode": "3C", "x": 545, "y": 20, "w": 250, "h": 250, "rotation": 0 },
-        { "tileCode": "4C", "x": 45, "y": 270, "w": 250, "h": 250, "rotation": 0 },
-        { "tileCode": "5D", "x": 295, "y": 270, "w": 250, "h": 250, "rotation": 0 },
-        { "tileCode": "7B", "x": 545, "y": 270, "w": 250, "h": 250, "rotation": 0 }
+      "recommendedPlayers": "4+",
+      "description": "將至少 6 件食物/補給物資裝載進車輛後車廂，全員乘車駛抵公路撤離口即完成逃亡！",
+      "boardLayout": [
+        {
+          "tileId": "1B",
+          "col": 0,
+          "row": 0,
+          "rotation": 0
+        },
+        {
+          "tileId": "2C",
+          "col": 1,
+          "row": 0,
+          "rotation": 0
+        },
+        {
+          "tileId": "3C",
+          "col": 2,
+          "row": 0,
+          "rotation": 0
+        },
+        {
+          "tileId": "4C",
+          "col": 0,
+          "row": 1,
+          "rotation": 0
+        },
+        {
+          "tileId": "5D",
+          "col": 1,
+          "row": 1,
+          "rotation": 0
+        },
+        {
+          "tileId": "7B",
+          "col": 2,
+          "row": 1,
+          "rotation": 0
+        }
       ],
-      "zones": {
-        "m6_start_camp": {
+      "zoneOverrides": {
+        "t_0_0_street_n": {
           "name": "廢棄營地（禁止搜索）",
-          "type": "OUTDOOR",
-          "buildingId": null,
-          "status": "ACTIVE",
-          "tags": ["NO_SEARCH", "SEARCHABLE_VEHICLE"],
-          "hasManhole": false,
-          "spawnPoint": false,
-          "spawnActive": true,
-          "spawnPointColor": null,
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
           "isStart": true,
-          "objectives": [],
-          "initialEnemies": [],
-          "layout": { "x": 50, "y": 205, "w": 180, "h": 125 }
+          "tags": [
+            "NO_SEARCH",
+            "SEARCHABLE_VEHICLE"
+          ]
         },
-        "m6_supermarket": {
+        "t_0_0_room_n": {
           "name": "連鎖大賣場",
-          "type": "INDOOR",
-          "buildingId": "bldg_m6_supermarket",
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": false,
-          "spawnPoint": false,
-          "spawnActive": true,
-          "spawnPointColor": null,
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
-          "objectives": [],
-          "initialEnemies": [{ "enemyId": "walker", "count": 1 }],
-          "layout": { "x": 50, "y": 50, "w": 180, "h": 120 }
+          "initialEnemies": [
+            {
+              "enemyId": "walker",
+              "count": 1
+            }
+          ]
         },
-        "m6_warehouse": {
+        "t_1_0_room_ne": {
           "name": "食品批發倉",
-          "type": "INDOOR",
-          "buildingId": "bldg_m6_warehouse",
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": false,
-          "spawnPoint": false,
-          "spawnActive": true,
-          "spawnPointColor": null,
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
           "objectives": [
-            { "id": "obj_m6_supply_1", "name": "補給清單 A", "color": "RED", "xpReward": 5, "onActivateEffect": null, "unlocksColor": null, "isMystery": false }
-          ],
-          "initialEnemies": [],
-          "layout": { "x": 300, "y": 50, "w": 200, "h": 120 }
+            {
+              "id": "obj_m6_supply_1",
+              "name": "補給清單 A",
+              "color": "RED",
+              "xpReward": 5,
+              "onActivateEffect": null,
+              "unlocksColor": null,
+              "isMystery": false
+            }
+          ]
         },
-        "m6_highway": {
+        "t_1_0_street_n": {
           "name": "外環公路",
-          "type": "OUTDOOR",
-          "buildingId": null,
-          "status": "ACTIVE",
-          "tags": ["SEARCHABLE_VEHICLE"],
-          "hasManhole": true,
-          "spawnPoint": false,
-          "spawnActive": true,
-          "spawnPointColor": null,
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
-          "objectives": [],
-          "initialEnemies": [{ "enemyId": "walker", "count": 2 }],
-          "layout": { "x": 300, "y": 205, "w": 200, "h": 125 }
-        },
-        "m6_diner": {
-          "name": "公路餐館",
-          "type": "INDOOR",
-          "buildingId": "bldg_m6_diner",
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": false,
-          "spawnPoint": false,
-          "spawnActive": true,
-          "spawnPointColor": null,
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
-          "objectives": [
-            { "id": "obj_m6_supply_2", "name": "補給清單 B", "color": "RED", "xpReward": 5, "onActivateEffect": null, "unlocksColor": null, "isMystery": false }
+          "tags": [
+            "SEARCHABLE_VEHICLE"
           ],
-          "initialEnemies": [],
-          "layout": { "x": 300, "y": 365, "w": 200, "h": 120 }
+          "hasManhole": true,
+          "initialEnemies": [
+            {
+              "enemyId": "walker",
+              "count": 2
+            }
+          ]
         },
-        "m6_alley_spawn": {
+        "t_1_1_room_n": {
+          "name": "公路餐館",
+          "objectives": [
+            {
+              "id": "obj_m6_supply_2",
+              "name": "補給清單 B",
+              "color": "RED",
+              "xpReward": 5,
+              "onActivateEffect": null,
+              "unlocksColor": null,
+              "isMystery": false
+            }
+          ]
+        },
+        "t_2_0_street_n": {
           "name": "北側加油站",
-          "type": "OUTDOOR",
-          "buildingId": null,
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": false,
           "spawnPoint": true,
           "spawnActive": true,
           "spawnPointColor": "RED",
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
-          "objectives": [],
-          "initialEnemies": [{ "enemyId": "fatty", "count": 1 }],
-          "layout": { "x": 570, "y": 50, "w": 200, "h": 120 }
+          "initialEnemies": [
+            {
+              "enemyId": "fatty",
+              "count": 1
+            }
+          ]
         },
-        "m6_highway_exit": {
+        "t_2_1_street_se": {
           "name": "公路撤離口",
-          "type": "OUTDOOR",
-          "buildingId": null,
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": false,
           "spawnPoint": true,
           "spawnActive": true,
           "spawnPointColor": "RED",
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": true,
-          "isStart": false,
-          "objectives": [],
-          "initialEnemies": [],
-          "layout": { "x": 570, "y": 205, "w": 200, "h": 125 }
+          "isExit": true
         }
       },
-      "links": [
-        { "from": "m6_start_camp", "to": "m6_supermarket", "type": "DOOR", "isOpen": false, "hasBeenOpened": false, "targetBuildingId": "bldg_m6_supermarket", "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m6_start_camp", "to": "m6_highway", "type": "OPEN", "isOpen": true, "hasBeenOpened": true, "targetBuildingId": null, "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m6_highway", "to": "m6_warehouse", "type": "DOOR", "isOpen": false, "hasBeenOpened": false, "targetBuildingId": "bldg_m6_warehouse", "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m6_highway", "to": "m6_diner", "type": "DOOR", "isOpen": false, "hasBeenOpened": false, "targetBuildingId": "bldg_m6_diner", "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m6_highway", "to": "m6_highway_exit", "type": "OPEN", "isOpen": true, "hasBeenOpened": true, "targetBuildingId": null, "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m6_alley_spawn", "to": "m6_highway_exit", "type": "OPEN", "isOpen": true, "hasBeenOpened": true, "targetBuildingId": null, "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false }
-      ],
+      "doorOverrides": [],
       "vehicles": [
         {
           "id": "veh_m6_police",
           "type": "POLICE_CAR",
           "name": "補給警車",
-          "zoneId": "m6_start_camp",
+          "zoneId": "t_0_0_street_n",
           "drivable": true,
           "searchExhausted": false,
           "searchLimit": 1,
           "searchDeckSubset": [],
           "cargoCapacity": 6,
-          "cargoTags": ["FOOD_JUNK"],
+          "cargoTags": [
+            "FOOD_JUNK"
+          ],
           "cargoItems": [],
           "passengers": []
         },
@@ -1195,13 +973,18 @@
           "id": "veh_m6_sports",
           "type": "SPORTS_CAR",
           "name": "改裝跑車",
-          "zoneId": "m6_highway",
+          "zoneId": "t_1_0_street_n",
           "drivable": true,
           "searchExhausted": false,
           "searchLimit": 1,
-          "searchDeckSubset": ["gunblade", "evil_twins"],
+          "searchDeckSubset": [
+            "gunblade",
+            "evil_twins"
+          ],
           "cargoCapacity": 6,
-          "cargoTags": ["FOOD_JUNK"],
+          "cargoTags": [
+            "FOOD_JUNK"
+          ],
           "cargoItems": [],
           "passengers": []
         }
@@ -1215,8 +998,12 @@
         "requiredCargoCount": 6,
         "targetZoneId": null,
         "requiredDangerLevel": null,
-        "victoryConditions": ["CARGO_EXTRACTED"],
-        "defeatConditions": ["ALL_SURVIVORS_DEAD"]
+        "victoryConditions": [
+          "CARGO_EXTRACTED"
+        ],
+        "defeatConditions": [
+          "ALL_SURVIVORS_DEAD"
+        ]
       }
     },
     {
@@ -1224,160 +1011,147 @@
       "number": 7,
       "title": "任務 07：刑房",
       "difficulty": "困難",
-      "recommendedPlayers": "4+ 名玩家",
-      "description": "監獄感應門會連動同時開啟！摧毀所有可破壞的刷怪點，且絕對不能讓超過 4 隻喪屍從噪音出口逃離！",
-      "boardTiles": [
-        { "tileCode": "3B", "x": 45, "y": 20, "w": 250, "h": 250, "rotation": 0 },
-        { "tileCode": "1C", "x": 295, "y": 20, "w": 250, "h": 250, "rotation": 0 },
-        { "tileCode": "6B", "x": 545, "y": 20, "w": 250, "h": 250, "rotation": 0 },
-        { "tileCode": "6C", "x": 45, "y": 270, "w": 250, "h": 250, "rotation": 0 },
-        { "tileCode": "5B", "x": 295, "y": 270, "w": 250, "h": 250, "rotation": 0 },
-        { "tileCode": "5F", "x": 545, "y": 270, "w": 250, "h": 250, "rotation": 0 }
+      "recommendedPlayers": "6",
+      "description": "開啟連動感應門並肅清摧毀所有室內刷怪點！注意兩側高噪音逃脫口，若有 4 隻喪屍逃出將立即戰敗。",
+      "boardLayout": [
+        {
+          "tileId": "3B",
+          "col": 0,
+          "row": 0,
+          "rotation": 0
+        },
+        {
+          "tileId": "1C",
+          "col": 1,
+          "row": 0,
+          "rotation": 0
+        },
+        {
+          "tileId": "6B",
+          "col": 2,
+          "row": 0,
+          "rotation": 0
+        },
+        {
+          "tileId": "6C",
+          "col": 0,
+          "row": 1,
+          "rotation": 0
+        },
+        {
+          "tileId": "5B",
+          "col": 1,
+          "row": 1,
+          "rotation": 0
+        },
+        {
+          "tileId": "5F",
+          "col": 2,
+          "row": 1,
+          "rotation": 0
+        }
       ],
-      "zones": {
-        "m7_start_hall": {
+      "zoneOverrides": {
+        "t_1_1_street_n": {
           "name": "中控走廊",
-          "type": "OUTDOOR",
-          "buildingId": null,
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": true,
-          "spawnPoint": false,
-          "spawnActive": true,
-          "spawnPointColor": null,
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
           "isStart": true,
-          "objectives": [],
-          "initialEnemies": [],
-          "layout": { "x": 310, "y": 205, "w": 220, "h": 115 }
+          "hasManhole": true
         },
-        "m7_cell_west": {
+        "t_0_1_room_s": {
           "name": "西側刑房（刷怪點）",
-          "type": "INDOOR",
-          "buildingId": "bldg_m7_cell_west",
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": false,
           "spawnPoint": true,
           "spawnActive": true,
           "spawnPointColor": "RED",
           "destructible": true,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
-          "objectives": [],
-          "initialEnemies": [{ "enemyId": "walker", "count": 1 }],
-          "layout": { "x": 50, "y": 50, "w": 190, "h": 120 }
+          "initialEnemies": [
+            {
+              "enemyId": "walker",
+              "count": 1
+            }
+          ]
         },
-        "m7_cell_center": {
+        "t_1_1_room_n": {
           "name": "中央禁閉室",
-          "type": "INDOOR",
-          "buildingId": "bldg_m7_cell_center",
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": false,
-          "spawnPoint": false,
-          "spawnActive": true,
-          "spawnPointColor": null,
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
           "objectives": [
-            { "id": "obj_m7_1", "name": "感應門控制台", "color": "RED", "xpReward": 5, "onActivateEffect": null, "unlocksColor": null, "isMystery": false }
+            {
+              "id": "obj_m7_1",
+              "name": "感應門控制台",
+              "color": "RED",
+              "xpReward": 5,
+              "onActivateEffect": null,
+              "unlocksColor": null,
+              "isMystery": false
+            }
           ],
-          "initialEnemies": [{ "enemyId": "walker", "count": 1 }],
-          "layout": { "x": 310, "y": 50, "w": 220, "h": 120 }
+          "initialEnemies": [
+            {
+              "enemyId": "walker",
+              "count": 1
+            }
+          ]
         },
-        "m7_cell_east": {
+        "t_2_1_room_s": {
           "name": "東側刑房（刷怪點）",
-          "type": "INDOOR",
-          "buildingId": "bldg_m7_cell_east",
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": false,
           "spawnPoint": true,
           "spawnActive": true,
           "spawnPointColor": "RED",
           "destructible": true,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
-          "objectives": [],
-          "initialEnemies": [{ "enemyId": "walker", "count": 1 }],
-          "layout": { "x": 600, "y": 50, "w": 190, "h": 120 }
+          "initialEnemies": [
+            {
+              "enemyId": "walker",
+              "count": 1
+            }
+          ]
         },
-        "m7_warden_office": {
+        "t_1_0_room_n": {
           "name": "典獄長室（刷怪點）",
-          "type": "INDOOR",
-          "buildingId": "bldg_m7_warden",
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": false,
           "spawnPoint": true,
           "spawnActive": true,
           "spawnPointColor": "RED",
           "destructible": true,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
-          "objectives": [],
-          "initialEnemies": [{ "enemyId": "walker", "count": 1 }],
-          "layout": { "x": 310, "y": 365, "w": 220, "h": 120 }
+          "initialEnemies": [
+            {
+              "enemyId": "walker",
+              "count": 1
+            }
+          ]
         },
-        "m7_zombie_exit_west": {
+        "t_0_1_street_w": {
           "name": "西側喪屍逃脫口",
-          "type": "OUTDOOR",
-          "buildingId": null,
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": false,
-          "spawnPoint": false,
-          "spawnActive": true,
-          "spawnPointColor": null,
-          "destructible": false,
           "permanentNoise": 7,
-          "isZombieExit": true,
-          "isExit": false,
-          "isStart": false,
-          "objectives": [],
-          "initialEnemies": [],
-          "layout": { "x": 50, "y": 365, "w": 190, "h": 120 }
+          "isZombieExit": true
         },
-        "m7_zombie_exit_east": {
+        "t_2_1_street_e": {
           "name": "東側喪屍逃脫口",
-          "type": "OUTDOOR",
-          "buildingId": null,
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": false,
-          "spawnPoint": false,
-          "spawnActive": true,
-          "spawnPointColor": null,
-          "destructible": false,
           "permanentNoise": 7,
-          "isZombieExit": true,
-          "isExit": false,
-          "isStart": false,
-          "objectives": [],
-          "initialEnemies": [],
-          "layout": { "x": 600, "y": 365, "w": 190, "h": 120 }
+          "isZombieExit": true
         }
       },
-      "links": [
-        { "from": "m7_start_hall", "to": "m7_cell_west", "type": "DOOR", "isOpen": false, "hasBeenOpened": false, "targetBuildingId": "bldg_m7_cell_west", "lockColor": null, "linkedDoorGroupId": "sensor_1", "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m7_start_hall", "to": "m7_cell_center", "type": "DOOR", "isOpen": false, "hasBeenOpened": false, "targetBuildingId": "bldg_m7_cell_center", "lockColor": null, "linkedDoorGroupId": "sensor_1", "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m7_start_hall", "to": "m7_cell_east", "type": "DOOR", "isOpen": false, "hasBeenOpened": false, "targetBuildingId": "bldg_m7_cell_east", "lockColor": null, "linkedDoorGroupId": "sensor_1", "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m7_start_hall", "to": "m7_warden_office", "type": "DOOR", "isOpen": false, "hasBeenOpened": false, "targetBuildingId": "bldg_m7_warden", "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m7_start_hall", "to": "m7_zombie_exit_west", "type": "OPEN", "isOpen": true, "hasBeenOpened": true, "targetBuildingId": null, "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m7_start_hall", "to": "m7_zombie_exit_east", "type": "OPEN", "isOpen": true, "hasBeenOpened": true, "targetBuildingId": null, "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false }
+      "doorOverrides": [
+        {
+          "from": "t_0_1_room_s",
+          "to": "t_0_1_street_e",
+          "type": "DOOR",
+          "isOpen": false,
+          "lockColor": null,
+          "linkedDoorGroupId": "sensor_1"
+        },
+        {
+          "from": "t_1_1_room_n",
+          "to": "t_1_1_street_n",
+          "type": "DOOR",
+          "isOpen": false,
+          "lockColor": null,
+          "linkedDoorGroupId": "sensor_1"
+        },
+        {
+          "from": "t_2_1_room_s",
+          "to": "t_2_1_street_w",
+          "type": "DOOR",
+          "isOpen": false,
+          "lockColor": null,
+          "linkedDoorGroupId": "sensor_1"
+        }
       ],
       "vehicles": [],
       "mysteryPool": [],
@@ -1389,8 +1163,12 @@
         "requiredCargoCount": null,
         "targetZoneId": null,
         "requiredDangerLevel": null,
-        "victoryConditions": ["ALL_SPAWN_POINTS_DESTROYED"],
-        "defeatConditions": ["ALL_SURVIVORS_DEAD"]
+        "victoryConditions": [
+          "ALL_SPAWN_POINTS_DESTROYED"
+        ],
+        "defeatConditions": [
+          "ALL_SURVIVORS_DEAD"
+        ]
       }
     },
     {
@@ -1398,189 +1176,181 @@
       "number": 8,
       "title": "任務 08：喪屍警察",
       "difficulty": "困難",
-      "recommendedPlayers": "4+ 名玩家",
-      "description": "依序開啟藍色與綠色安全目標以解鎖對應顏色的防爆門（注意：藍色目標也會啟動藍色刷怪點！），最終佔領並清空警局掩體。",
-      "boardTiles": [
-        { "tileCode": "1B", "x": 45, "y": 20, "w": 250, "h": 250, "rotation": 0 },
-        { "tileCode": "3C", "x": 295, "y": 20, "w": 250, "h": 250, "rotation": 0 },
-        { "tileCode": "2B", "x": 545, "y": 20, "w": 250, "h": 250, "rotation": 0 },
-        { "tileCode": "6C", "x": 45, "y": 270, "w": 250, "h": 250, "rotation": 0 },
-        { "tileCode": "4B", "x": 295, "y": 270, "w": 250, "h": 250, "rotation": 0 },
-        { "tileCode": "5E", "x": 545, "y": 270, "w": 250, "h": 250, "rotation": 0 }
+      "recommendedPlayers": "4+",
+      "description": "依序取得藍色門禁卡與綠色密鑰解鎖警局深處，並佔領且肅清警局核心掩體！",
+      "boardLayout": [
+        {
+          "tileId": "1B",
+          "col": 0,
+          "row": 0,
+          "rotation": 0
+        },
+        {
+          "tileId": "3C",
+          "col": 1,
+          "row": 0,
+          "rotation": 0
+        },
+        {
+          "tileId": "2B",
+          "col": 2,
+          "row": 0,
+          "rotation": 0
+        },
+        {
+          "tileId": "6C",
+          "col": 0,
+          "row": 1,
+          "rotation": 0
+        },
+        {
+          "tileId": "4B",
+          "col": 1,
+          "row": 1,
+          "rotation": 0
+        },
+        {
+          "tileId": "5E",
+          "col": 2,
+          "row": 1,
+          "rotation": 0
+        }
       ],
-      "zones": {
-        "m8_start_street": {
+      "zoneOverrides": {
+        "t_0_0_street_n": {
           "name": "警局前街",
-          "type": "OUTDOOR",
-          "buildingId": null,
-          "status": "ACTIVE",
-          "tags": ["SEARCHABLE_VEHICLE"],
-          "hasManhole": false,
-          "spawnPoint": false,
-          "spawnActive": true,
-          "spawnPointColor": null,
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
           "isStart": true,
-          "objectives": [],
-          "initialEnemies": [],
-          "layout": { "x": 40, "y": 205, "w": 160, "h": 120 }
+          "tags": [
+            "SEARCHABLE_VEHICLE"
+          ]
         },
-        "m8_precinct_lobby": {
+        "t_0_0_room_n": {
           "name": "警局大廳",
-          "type": "INDOOR",
-          "buildingId": "bldg_m8_precinct",
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": false,
-          "spawnPoint": false,
-          "spawnActive": true,
-          "spawnPointColor": null,
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
-          "objectives": [],
-          "initialEnemies": [{ "enemyId": "walker", "count": 2 }],
-          "layout": { "x": 240, "y": 205, "w": 160, "h": 120 }
+          "initialEnemies": [
+            {
+              "enemyId": "walker",
+              "count": 2
+            }
+          ]
         },
-        "m8_dispatch": {
+        "t_0_0_room_se": {
           "name": "勤務調度室",
-          "type": "INDOOR",
-          "buildingId": "bldg_m8_dispatch",
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": false,
-          "spawnPoint": false,
-          "spawnActive": true,
-          "spawnPointColor": null,
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
           "objectives": [
-            { "id": "obj_m8_blue_key", "name": "藍色門禁卡", "color": "BLUE", "xpReward": 5, "onActivateEffect": null, "unlocksColor": "BLUE", "isMystery": false }
-          ],
-          "initialEnemies": [],
-          "layout": { "x": 240, "y": 45, "w": 160, "h": 120 }
+            {
+              "id": "obj_m8_blue_key",
+              "name": "藍色門禁卡",
+              "color": "BLUE",
+              "xpReward": 5,
+              "onActivateEffect": null,
+              "unlocksColor": "BLUE",
+              "isMystery": false
+            }
+          ]
         },
-        "m8_evidence_room": {
+        "t_1_0_room_garage": {
           "name": "證物室（藍門）",
-          "type": "INDOOR",
-          "buildingId": "bldg_m8_evidence",
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": false,
-          "spawnPoint": false,
-          "spawnActive": true,
-          "spawnPointColor": null,
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
           "objectives": [
-            { "id": "obj_m8_green_key", "name": "綠色掩體密鑰", "color": "GREEN", "xpReward": 5, "onActivateEffect": null, "unlocksColor": "GREEN", "isMystery": false }
-          ],
-          "initialEnemies": [],
-          "layout": { "x": 440, "y": 45, "w": 160, "h": 120 }
+            {
+              "id": "obj_m8_green_key",
+              "name": "綠色掩體密鑰",
+              "color": "GREEN",
+              "xpReward": 5,
+              "onActivateEffect": null,
+              "unlocksColor": "GREEN",
+              "isMystery": false
+            }
+          ]
         },
-        "m8_patrol_lot": {
+        "t_1_1_street_e": {
           "name": "巡邏車停車場",
-          "type": "OUTDOOR",
-          "buildingId": null,
-          "status": "ACTIVE",
-          "tags": ["SEARCHABLE_VEHICLE"],
+          "tags": [
+            "SEARCHABLE_VEHICLE"
+          ],
           "hasManhole": true,
           "spawnPoint": true,
           "spawnActive": true,
           "spawnPointColor": "RED",
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
-          "objectives": [],
-          "initialEnemies": [{ "enemyId": "walker", "count": 1 }],
-          "layout": { "x": 40, "y": 365, "w": 160, "h": 120 }
+          "initialEnemies": [
+            {
+              "enemyId": "walker",
+              "count": 1
+            }
+          ]
         },
-        "m8_corridor": {
+        "t_2_1_street_n": {
           "name": "警戒通道",
-          "type": "OUTDOOR",
-          "buildingId": null,
-          "status": "ACTIVE",
-          "tags": [],
           "hasManhole": true,
-          "spawnPoint": false,
-          "spawnActive": true,
-          "spawnPointColor": null,
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
-          "objectives": [],
-          "initialEnemies": [{ "enemyId": "fatty", "count": 1 }],
-          "layout": { "x": 440, "y": 205, "w": 160, "h": 120 }
+          "initialEnemies": [
+            {
+              "enemyId": "fatty",
+              "count": 1
+            }
+          ]
         },
-        "m8_blue_spawn_alley": {
+        "t_2_0_street_e": {
           "name": "東側藍點暗巷",
-          "type": "OUTDOOR",
-          "buildingId": null,
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": false,
           "spawnPoint": true,
           "spawnActive": false,
-          "spawnPointColor": "BLUE",
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
-          "objectives": [],
-          "initialEnemies": [],
-          "layout": { "x": 440, "y": 365, "w": 160, "h": 120 }
+          "spawnPointColor": "BLUE"
         },
-        "zone_bunker": {
+        "t_2_1_room_n": {
           "name": "警局核心掩體（綠門）",
-          "type": "INDOOR",
-          "buildingId": "bldg_m8_bunker",
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": false,
-          "spawnPoint": false,
-          "spawnActive": true,
-          "spawnPointColor": null,
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
-          "objectives": [],
-          "initialEnemies": [{ "enemyId": "walker", "count": 2 }],
-          "layout": { "x": 640, "y": 205, "w": 160, "h": 120 }
+          "initialEnemies": [
+            {
+              "enemyId": "walker",
+              "count": 2
+            }
+          ]
         }
       },
-      "links": [
-        { "from": "m8_start_street", "to": "m8_precinct_lobby", "type": "DOOR", "isOpen": false, "hasBeenOpened": false, "targetBuildingId": "bldg_m8_precinct", "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m8_start_street", "to": "m8_patrol_lot", "type": "OPEN", "isOpen": true, "hasBeenOpened": true, "targetBuildingId": null, "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m8_precinct_lobby", "to": "m8_dispatch", "type": "DOOR", "isOpen": false, "hasBeenOpened": false, "targetBuildingId": "bldg_m8_dispatch", "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m8_dispatch", "to": "m8_evidence_room", "type": "DOOR", "isOpen": false, "hasBeenOpened": false, "targetBuildingId": "bldg_m8_evidence", "lockColor": "BLUE", "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m8_precinct_lobby", "to": "m8_corridor", "type": "OPEN", "isOpen": true, "hasBeenOpened": true, "targetBuildingId": null, "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m8_corridor", "to": "m8_blue_spawn_alley", "type": "OPEN", "isOpen": true, "hasBeenOpened": true, "targetBuildingId": null, "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m8_corridor", "to": "zone_bunker", "type": "DOOR", "isOpen": false, "hasBeenOpened": false, "targetBuildingId": "bldg_m8_bunker", "lockColor": "GREEN", "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false }
+      "doorOverrides": [
+        {
+          "from": "t_1_0_room_garage",
+          "to": "t_1_0_street_n",
+          "type": "DOOR",
+          "isOpen": false,
+          "lockColor": "BLUE",
+          "linkedDoorGroupId": null
+        },
+        {
+          "from": "t_1_0_room_office",
+          "to": "t_1_0_street_nw",
+          "type": "DOOR",
+          "isOpen": false,
+          "lockColor": "BLUE",
+          "linkedDoorGroupId": null
+        },
+        {
+          "from": "t_2_1_room_n",
+          "to": "t_2_1_street_n",
+          "type": "DOOR",
+          "isOpen": false,
+          "lockColor": "GREEN",
+          "linkedDoorGroupId": null
+        },
+        {
+          "from": "t_2_1_room_s",
+          "to": "t_2_1_street_w",
+          "type": "DOOR",
+          "isOpen": false,
+          "lockColor": "GREEN",
+          "linkedDoorGroupId": null
+        },
+        {
+          "from": "t_2_1_room_s",
+          "to": "t_2_1_street_e",
+          "type": "DOOR",
+          "isOpen": false,
+          "lockColor": "GREEN",
+          "linkedDoorGroupId": null
+        }
       ],
       "vehicles": [
         {
           "id": "veh_m8_police",
           "type": "POLICE_CAR",
           "name": "重裝警車",
-          "zoneId": "m8_start_street",
+          "zoneId": "t_0_0_street_n",
           "drivable": true,
           "searchExhausted": false,
           "searchLimit": 1,
@@ -1594,11 +1364,14 @@
           "id": "veh_m8_sports",
           "type": "SPORTS_CAR",
           "name": "扣押跑車",
-          "zoneId": "m8_patrol_lot",
+          "zoneId": "t_1_1_street_e",
           "drivable": true,
           "searchExhausted": false,
           "searchLimit": 1,
-          "searchDeckSubset": ["gunblade", "evil_twins"],
+          "searchDeckSubset": [
+            "gunblade",
+            "evil_twins"
+          ],
           "cargoCapacity": 0,
           "cargoTags": [],
           "cargoItems": [],
@@ -1612,10 +1385,14 @@
         "maxEscapedZombies": null,
         "requiredFoodItems": null,
         "requiredCargoCount": null,
-        "targetZoneId": "zone_bunker",
+        "targetZoneId": "t_2_1_room_n",
         "requiredDangerLevel": null,
-        "victoryConditions": ["OCCUPY_AND_CLEAR_ZONE"],
-        "defeatConditions": ["ALL_SURVIVORS_DEAD"]
+        "victoryConditions": [
+          "OCCUPY_AND_CLEAR_ZONE"
+        ],
+        "defeatConditions": [
+          "ALL_SURVIVORS_DEAD"
+        ]
       }
     },
     {
@@ -1623,193 +1400,147 @@
       "number": 9,
       "title": "任務 09：強權即公理",
       "difficulty": "困難",
-      "recommendedPlayers": "4+ 名玩家",
-      "description": "4 個神秘目標中藏有 3 位受困倖存者與 1 個藍色目標！本關禁止駕車，但可搜刮警車武器。啟動所有目標並全員撤離。",
-      "boardTiles": [
-        { "tileCode": "3B", "x": 45, "y": 20, "w": 250, "h": 250, "rotation": 0 },
-        { "tileCode": "1C", "x": 295, "y": 20, "w": 250, "h": 250, "rotation": 0 },
-        { "tileCode": "2B", "x": 545, "y": 20, "w": 250, "h": 250, "rotation": 0 },
-        { "tileCode": "2C", "x": 45, "y": 270, "w": 250, "h": 250, "rotation": 0 },
-        { "tileCode": "4C", "x": 295, "y": 270, "w": 250, "h": 250, "rotation": 0 },
-        { "tileCode": "5C", "x": 545, "y": 270, "w": 250, "h": 250, "rotation": 0 }
+      "recommendedPlayers": "4+",
+      "description": "探索四大廳堂的神秘目標（暗藏 3 名待救援隊友與 1 把藍鑰匙），全數觸發後全員撤離！",
+      "boardLayout": [
+        {
+          "tileId": "3B",
+          "col": 0,
+          "row": 0,
+          "rotation": 0
+        },
+        {
+          "tileId": "1C",
+          "col": 1,
+          "row": 0,
+          "rotation": 0
+        },
+        {
+          "tileId": "2B",
+          "col": 2,
+          "row": 0,
+          "rotation": 0
+        },
+        {
+          "tileId": "2C",
+          "col": 0,
+          "row": 1,
+          "rotation": 0
+        },
+        {
+          "tileId": "4C",
+          "col": 1,
+          "row": 1,
+          "rotation": 0
+        },
+        {
+          "tileId": "5C",
+          "col": 2,
+          "row": 1,
+          "rotation": 0
+        }
       ],
-      "zones": {
-        "m9_start_square": {
+      "zoneOverrides": {
+        "t_0_0_street_n": {
           "name": "市政廣場（拋錨警車）",
-          "type": "OUTDOOR",
-          "buildingId": null,
-          "status": "ACTIVE",
-          "tags": ["SEARCHABLE_VEHICLE"],
-          "hasManhole": false,
-          "spawnPoint": false,
-          "spawnActive": true,
-          "spawnPointColor": null,
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
           "isStart": true,
-          "objectives": [],
-          "initialEnemies": [],
-          "layout": { "x": 50, "y": 205, "w": 170, "h": 120 }
+          "tags": [
+            "SEARCHABLE_VEHICLE"
+          ]
         },
-        "m9_hall_north": {
+        "t_1_0_room_n": {
           "name": "北側議事廳",
-          "type": "INDOOR",
-          "buildingId": "bldg_m9_north",
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": false,
-          "spawnPoint": false,
-          "spawnActive": true,
-          "spawnPointColor": null,
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
           "objectives": [
-            { "id": "obj_m9_mys_1", "name": "神秘目標 #1", "color": "RED", "xpReward": 5, "onActivateEffect": null, "unlocksColor": null, "isMystery": true }
-          ],
-          "initialEnemies": [],
-          "layout": { "x": 300, "y": 45, "w": 200, "h": 120 }
+            {
+              "id": "obj_m9_mys_1",
+              "name": "神秘目標 #1",
+              "color": "RED",
+              "xpReward": 5,
+              "onActivateEffect": null,
+              "unlocksColor": null,
+              "isMystery": true
+            }
+          ]
         },
-        "m9_hall_west": {
+        "t_0_0_room_office": {
           "name": "西側檔案室",
-          "type": "INDOOR",
-          "buildingId": "bldg_m9_west",
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": false,
-          "spawnPoint": false,
-          "spawnActive": true,
-          "spawnPointColor": null,
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
           "objectives": [
-            { "id": "obj_m9_mys_2", "name": "神秘目標 #2", "color": "RED", "xpReward": 5, "onActivateEffect": null, "unlocksColor": null, "isMystery": true }
-          ],
-          "initialEnemies": [],
-          "layout": { "x": 50, "y": 45, "w": 170, "h": 120 }
+            {
+              "id": "obj_m9_mys_2",
+              "name": "神秘目標 #2",
+              "color": "RED",
+              "xpReward": 5,
+              "onActivateEffect": null,
+              "unlocksColor": null,
+              "isMystery": true
+            }
+          ]
         },
-        "m9_main_ave": {
+        "t_1_0_street_n": {
           "name": "中央主幹道",
-          "type": "OUTDOOR",
-          "buildingId": null,
-          "status": "ACTIVE",
-          "tags": [],
           "hasManhole": true,
-          "spawnPoint": false,
-          "spawnActive": true,
-          "spawnPointColor": null,
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
-          "objectives": [],
-          "initialEnemies": [{ "enemyId": "walker", "count": 2 }],
-          "layout": { "x": 300, "y": 205, "w": 200, "h": 120 }
+          "initialEnemies": [
+            {
+              "enemyId": "walker",
+              "count": 2
+            }
+          ]
         },
-        "m9_hall_south": {
+        "t_1_1_room_sw": {
           "name": "南側避難廳",
-          "type": "INDOOR",
-          "buildingId": "bldg_m9_south",
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": false,
-          "spawnPoint": false,
-          "spawnActive": true,
-          "spawnPointColor": null,
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
           "objectives": [
-            { "id": "obj_m9_mys_3", "name": "神秘目標 #3", "color": "RED", "xpReward": 5, "onActivateEffect": null, "unlocksColor": null, "isMystery": true }
-          ],
-          "initialEnemies": [],
-          "layout": { "x": 300, "y": 365, "w": 200, "h": 120 }
+            {
+              "id": "obj_m9_mys_3",
+              "name": "神秘目標 #3",
+              "color": "RED",
+              "xpReward": 5,
+              "onActivateEffect": null,
+              "unlocksColor": null,
+              "isMystery": true
+            }
+          ]
         },
-        "m9_hall_east": {
+        "t_2_1_room_n": {
           "name": "東側圖書館",
-          "type": "INDOOR",
-          "buildingId": "bldg_m9_east",
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": false,
-          "spawnPoint": false,
-          "spawnActive": true,
-          "spawnPointColor": null,
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
           "objectives": [
-            { "id": "obj_m9_mys_4", "name": "神秘目標 #4", "color": "RED", "xpReward": 5, "onActivateEffect": null, "unlocksColor": null, "isMystery": true }
-          ],
-          "initialEnemies": [],
-          "layout": { "x": 570, "y": 365, "w": 200, "h": 120 }
+            {
+              "id": "obj_m9_mys_4",
+              "name": "神秘目標 #4",
+              "color": "RED",
+              "xpReward": 5,
+              "onActivateEffect": null,
+              "unlocksColor": null,
+              "isMystery": true
+            }
+          ]
         },
-        "m9_spawn_alley": {
+        "t_2_0_street_e": {
           "name": "東北巷道",
-          "type": "OUTDOOR",
-          "buildingId": null,
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": false,
           "spawnPoint": true,
           "spawnActive": true,
           "spawnPointColor": "RED",
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
-          "objectives": [],
-          "initialEnemies": [{ "enemyId": "runner", "count": 1 }],
-          "layout": { "x": 570, "y": 45, "w": 200, "h": 120 }
+          "initialEnemies": [
+            {
+              "enemyId": "runner",
+              "count": 1
+            }
+          ]
         },
-        "m9_exit_zone": {
+        "t_2_1_street_se": {
           "name": "東側撤離點",
-          "type": "OUTDOOR",
-          "buildingId": null,
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": false,
           "spawnPoint": true,
           "spawnActive": true,
           "spawnPointColor": "RED",
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": true,
-          "isStart": false,
-          "objectives": [],
-          "initialEnemies": [],
-          "layout": { "x": 570, "y": 205, "w": 200, "h": 120 }
+          "isExit": true
         }
       },
-      "links": [
-        { "from": "m9_start_square", "to": "m9_hall_west", "type": "DOOR", "isOpen": false, "hasBeenOpened": false, "targetBuildingId": "bldg_m9_west", "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m9_start_square", "to": "m9_main_ave", "type": "OPEN", "isOpen": true, "hasBeenOpened": true, "targetBuildingId": null, "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m9_main_ave", "to": "m9_hall_north", "type": "DOOR", "isOpen": false, "hasBeenOpened": false, "targetBuildingId": "bldg_m9_north", "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m9_main_ave", "to": "m9_hall_south", "type": "DOOR", "isOpen": false, "hasBeenOpened": false, "targetBuildingId": "bldg_m9_south", "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m9_main_ave", "to": "m9_exit_zone", "type": "OPEN", "isOpen": true, "hasBeenOpened": true, "targetBuildingId": null, "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m9_exit_zone", "to": "m9_spawn_alley", "type": "OPEN", "isOpen": true, "hasBeenOpened": true, "targetBuildingId": null, "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m9_exit_zone", "to": "m9_hall_east", "type": "DOOR", "isOpen": false, "hasBeenOpened": false, "targetBuildingId": "bldg_m9_east", "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false }
-      ],
+      "doorOverrides": [],
       "vehicles": [
         {
           "id": "veh_m9_police",
           "type": "POLICE_CAR",
           "name": "拋錨警車（僅可搜刮）",
-          "zoneId": "m9_start_square",
+          "zoneId": "t_0_0_street_n",
           "drivable": false,
           "searchExhausted": false,
           "searchLimit": 1,
@@ -1821,10 +1552,26 @@
         }
       ],
       "mysteryPool": [
-        { "color": "RED", "onActivateEffect": "RECRUIT_RANDOM_SURVIVOR", "unlocksColor": null },
-        { "color": "RED", "onActivateEffect": "RECRUIT_RANDOM_SURVIVOR", "unlocksColor": null },
-        { "color": "RED", "onActivateEffect": "RECRUIT_RANDOM_SURVIVOR", "unlocksColor": null },
-        { "color": "BLUE", "onActivateEffect": null, "unlocksColor": "BLUE" }
+        {
+          "color": "RED",
+          "onActivateEffect": "RECRUIT_RANDOM_SURVIVOR",
+          "unlocksColor": null
+        },
+        {
+          "color": "RED",
+          "onActivateEffect": "RECRUIT_RANDOM_SURVIVOR",
+          "unlocksColor": null
+        },
+        {
+          "color": "RED",
+          "onActivateEffect": "RECRUIT_RANDOM_SURVIVOR",
+          "unlocksColor": null
+        },
+        {
+          "color": "BLUE",
+          "onActivateEffect": null,
+          "unlocksColor": "BLUE"
+        }
       ],
       "scenario": {
         "title": "任務 09：強權即公理",
@@ -1834,8 +1581,13 @@
         "requiredCargoCount": null,
         "targetZoneId": null,
         "requiredDangerLevel": null,
-        "victoryConditions": ["ALL_OBJECTIVES_ACTIVATED", "ALL_EXTRACTED"],
-        "defeatConditions": ["ALL_SURVIVORS_DEAD"]
+        "victoryConditions": [
+          "ALL_OBJECTIVES_ACTIVATED",
+          "ALL_EXTRACTED"
+        ],
+        "defeatConditions": [
+          "ALL_SURVIVORS_DEAD"
+        ]
       }
     },
     {
@@ -1843,165 +1595,120 @@
       "number": 10,
       "title": "任務 10：小鎮",
       "difficulty": "中等",
-      "recommendedPlayers": "4+ 名玩家",
-      "description": "緊湊的 4 板塊小鎮清剿戰！在屍潮包圍前搜遍小鎮四棟建築並收集全部目標物。",
-      "boardTiles": [
-        { "tileCode": "1B", "x": 170, "y": 20, "w": 250, "h": 250, "rotation": 0 },
-        { "tileCode": "3C", "x": 420, "y": 20, "w": 250, "h": 250, "rotation": 0 },
-        { "tileCode": "4B", "x": 170, "y": 270, "w": 250, "h": 250, "rotation": 0 },
-        { "tileCode": "4C", "x": 420, "y": 270, "w": 250, "h": 250, "rotation": 0 }
+      "recommendedPlayers": "4+",
+      "description": "在緊湊的 2×2 小鎮街區內迅速搜刮四處關鍵補給點，全數收集即可完成任務。",
+      "boardLayout": [
+        {
+          "tileId": "1B",
+          "col": 0,
+          "row": 0,
+          "rotation": 0
+        },
+        {
+          "tileId": "3C",
+          "col": 1,
+          "row": 0,
+          "rotation": 0
+        },
+        {
+          "tileId": "4B",
+          "col": 0,
+          "row": 1,
+          "rotation": 0
+        },
+        {
+          "tileId": "4C",
+          "col": 1,
+          "row": 1,
+          "rotation": 0
+        }
       ],
-      "zones": {
-        "m10_town_square": {
+      "zoneOverrides": {
+        "t_0_0_street_n": {
           "name": "小鎮廣場",
-          "type": "OUTDOOR",
-          "buildingId": null,
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": true,
-          "spawnPoint": false,
-          "spawnActive": true,
-          "spawnPointColor": null,
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
           "isStart": true,
-          "objectives": [],
-          "initialEnemies": [],
-          "layout": { "x": 70, "y": 210, "w": 180, "h": 120 }
+          "hasManhole": true
         },
-        "m10_general_store": {
+        "t_0_0_room_n": {
           "name": "雜貨店",
-          "type": "INDOOR",
-          "buildingId": "bldg_m10_store",
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": false,
-          "spawnPoint": false,
-          "spawnActive": true,
-          "spawnPointColor": null,
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
           "objectives": [
-            { "id": "obj_m10_1", "name": "小鎮補給 A", "color": "RED", "xpReward": 5, "onActivateEffect": null, "unlocksColor": null, "isMystery": false }
-          ],
-          "initialEnemies": [],
-          "layout": { "x": 70, "y": 50, "w": 180, "h": 120 }
+            {
+              "id": "obj_m10_1",
+              "name": "小鎮補給 A",
+              "color": "RED",
+              "xpReward": 5,
+              "onActivateEffect": null,
+              "unlocksColor": null,
+              "isMystery": false
+            }
+          ]
         },
-        "m10_sheriff_office": {
+        "t_1_0_room_office": {
           "name": "治安官辦公室",
-          "type": "INDOOR",
-          "buildingId": "bldg_m10_sheriff",
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": false,
-          "spawnPoint": false,
-          "spawnActive": true,
-          "spawnPointColor": null,
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
           "objectives": [
-            { "id": "obj_m10_2", "name": "小鎮補給 B", "color": "RED", "xpReward": 5, "onActivateEffect": null, "unlocksColor": null, "isMystery": false }
-          ],
-          "initialEnemies": [],
-          "layout": { "x": 320, "y": 50, "w": 200, "h": 120 }
+            {
+              "id": "obj_m10_2",
+              "name": "小鎮補給 B",
+              "color": "RED",
+              "xpReward": 5,
+              "onActivateEffect": null,
+              "unlocksColor": null,
+              "isMystery": false
+            }
+          ]
         },
-        "m10_main_street": {
+        "t_1_0_street_n": {
           "name": "小鎮主街",
-          "type": "OUTDOOR",
-          "buildingId": null,
-          "status": "ACTIVE",
-          "tags": [],
           "hasManhole": true,
-          "spawnPoint": false,
-          "spawnActive": true,
-          "spawnPointColor": null,
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
-          "objectives": [],
-          "initialEnemies": [{ "enemyId": "walker", "count": 2 }],
-          "layout": { "x": 320, "y": 210, "w": 200, "h": 120 }
+          "initialEnemies": [
+            {
+              "enemyId": "walker",
+              "count": 2
+            }
+          ]
         },
-        "m10_church": {
+        "t_0_1_room_sw": {
           "name": "鎮上教堂",
-          "type": "INDOOR",
-          "buildingId": "bldg_m10_church",
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": false,
-          "spawnPoint": false,
-          "spawnActive": true,
-          "spawnPointColor": null,
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
           "objectives": [
-            { "id": "obj_m10_3", "name": "小鎮補給 C", "color": "RED", "xpReward": 5, "onActivateEffect": null, "unlocksColor": null, "isMystery": false }
-          ],
-          "initialEnemies": [],
-          "layout": { "x": 320, "y": 370, "w": 200, "h": 120 }
+            {
+              "id": "obj_m10_3",
+              "name": "小鎮補給 C",
+              "color": "RED",
+              "xpReward": 5,
+              "onActivateEffect": null,
+              "unlocksColor": null,
+              "isMystery": false
+            }
+          ]
         },
-        "m10_barbershop": {
+        "t_1_1_room_se": {
           "name": "老理髮廳",
-          "type": "INDOOR",
-          "buildingId": "bldg_m10_barber",
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": false,
-          "spawnPoint": false,
-          "spawnActive": true,
-          "spawnPointColor": null,
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
           "objectives": [
-            { "id": "obj_m10_4", "name": "小鎮補給 D", "color": "RED", "xpReward": 5, "onActivateEffect": null, "unlocksColor": null, "isMystery": false }
-          ],
-          "initialEnemies": [],
-          "layout": { "x": 580, "y": 370, "w": 190, "h": 120 }
+            {
+              "id": "obj_m10_4",
+              "name": "小鎮補給 D",
+              "color": "RED",
+              "xpReward": 5,
+              "onActivateEffect": null,
+              "unlocksColor": null,
+              "isMystery": false
+            }
+          ]
         },
-        "m10_town_edge_spawn": {
+        "t_0_1_street_se": {
           "name": "鎮外荒路",
-          "type": "OUTDOOR",
-          "buildingId": null,
-          "status": "ACTIVE",
-          "tags": [],
-          "hasManhole": false,
           "spawnPoint": true,
           "spawnActive": true,
           "spawnPointColor": "RED",
-          "destructible": false,
-          "permanentNoise": 0,
-          "isZombieExit": false,
-          "isExit": false,
-          "isStart": false,
-          "objectives": [],
-          "initialEnemies": [{ "enemyId": "fatty", "count": 1 }],
-          "layout": { "x": 580, "y": 210, "w": 190, "h": 120 }
+          "initialEnemies": [
+            {
+              "enemyId": "fatty",
+              "count": 1
+            }
+          ]
         }
       },
-      "links": [
-        { "from": "m10_town_square", "to": "m10_general_store", "type": "DOOR", "isOpen": false, "hasBeenOpened": false, "targetBuildingId": "bldg_m10_store", "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m10_town_square", "to": "m10_main_street", "type": "OPEN", "isOpen": true, "hasBeenOpened": true, "targetBuildingId": null, "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m10_main_street", "to": "m10_sheriff_office", "type": "DOOR", "isOpen": false, "hasBeenOpened": false, "targetBuildingId": "bldg_m10_sheriff", "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m10_main_street", "to": "m10_church", "type": "DOOR", "isOpen": false, "hasBeenOpened": false, "targetBuildingId": "bldg_m10_church", "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m10_main_street", "to": "m10_town_edge_spawn", "type": "OPEN", "isOpen": true, "hasBeenOpened": true, "targetBuildingId": null, "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false },
-        { "from": "m10_town_edge_spawn", "to": "m10_barbershop", "type": "DOOR", "isOpen": false, "hasBeenOpened": false, "targetBuildingId": "bldg_m10_barber", "lockColor": null, "linkedDoorGroupId": null, "gateHp": null, "gateToughness": null, "canJettison": false }
-      ],
+      "doorOverrides": [],
       "vehicles": [],
       "mysteryPool": [],
       "scenario": {
@@ -2012,8 +1719,12 @@
         "requiredCargoCount": null,
         "targetZoneId": null,
         "requiredDangerLevel": null,
-        "victoryConditions": ["ALL_OBJECTIVES_COLLECTED"],
-        "defeatConditions": ["ALL_SURVIVORS_DEAD"]
+        "victoryConditions": [
+          "ALL_OBJECTIVES_COLLECTED"
+        ],
+        "defeatConditions": [
+          "ALL_SURVIVORS_DEAD"
+        ]
       }
     }
   ]

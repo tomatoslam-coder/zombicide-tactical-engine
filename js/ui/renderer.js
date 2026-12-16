@@ -1,29 +1,34 @@
 /**
  * js/ui/renderer.js
- * Pure HTML5 Canvas Greybox & NB3 Asset-Ready Renderer.
+ * Zero-Dependency 2.5D Tilted Tabletop Renderer.
  * Strictly zero rule calculation: only reads engine state, GAME_DATA, and assetManifest to draw.
  */
 
+import {
+  pointInPolygon,
+  computeHordeScatterPositions,
+} from "../core/tile_assembler.js";
+
 const FALLBACK_ASSET_MANIFEST = {
   tiles: {
-    "1B": "assets/board/Dalle A Recto.JPG",
-    "3B": "assets/board/Dalle A Verso.JPG",
-    "3C": "assets/board/Dalle B Recto.JPG",
-    "1C": "assets/board/Dalle B Verso.JPG",
-    "6B": "assets/board/Dalle C Recto.JPG",
-    "2B": "assets/board/Dalle C Verso.JPG",
-    "6C": "assets/board/Dalle D Recto.JPG",
-    "2C": "assets/board/Dalle D Verso.JPG",
-    "4B": "assets/board/Dalle E Recto.JPG",
-    "5B": "assets/board/Dalle E Verso.JPG",
-    "4C": "assets/board/Dalle F Recto.JPG",
-    "5F": "assets/board/Dalle F Verso.JPG",
-    "5D": "assets/board/Dalle G Recto.JPG",
-    "4D": "assets/board/Dalle G Verso.JPG",
-    "4E": "assets/board/Dalle H Recto.JPG",
-    "5E": "assets/board/Dalle H Verso.JPG",
-    "7B": "assets/board/Dalle I Recto.JPG",
-    "5C": "assets/board/Dalle I Verso.JPG",
+    "1B": "assets/board/tile_1b.jpg",
+    "3B": "assets/board/tile_3b.jpg",
+    "3C": "assets/board/tile_3c.jpg",
+    "1C": "assets/board/tile_1c.jpg",
+    "6B": "assets/board/tile_6b.jpg",
+    "2B": "assets/board/tile_2b.jpg",
+    "6C": "assets/board/tile_6c.jpg",
+    "2C": "assets/board/tile_2c.jpg",
+    "4B": "assets/board/tile_4b.jpg",
+    "5B": "assets/board/tile_5b.jpg",
+    "4C": "assets/board/tile_4c.jpg",
+    "5F": "assets/board/tile_5f.jpg",
+    "5D": "assets/board/tile_5d.jpg",
+    "4D": "assets/board/tile_4d.jpg",
+    "4E": "assets/board/tile_4e.jpg",
+    "5E": "assets/board/tile_5e.jpg",
+    "7B": "assets/board/tile_7b.jpg",
+    "5C": "assets/board/tile_5c.jpg",
   },
   tokens: {
     door_closed_red: "assets/board/closed door token red.jpg",
@@ -51,6 +56,20 @@ const COLOR_HEX_MAP = {
   GREEN: "#22c55e",
 };
 
+const PORT_COLOR_MAP = {
+  STREET: "#38bdf8",
+  BUILDING_OPEN: "#facc15",
+  WALL: "#f43f5e",
+};
+
+const MIN_ZOOM = 0.45;
+const MAX_ZOOM = 2.6;
+const PERSP_DIST = 3600;
+
+function clamp(val, min, max) {
+  return Math.max(min, Math.min(max, val));
+}
+
 function normalizeColorKey(color) {
   const c = String(color || "RED").toLowerCase();
   if (c === "blue" || c === "green" || c === "red") return c;
@@ -59,7 +78,120 @@ function normalizeColorKey(color) {
 
 function getVehiclesArray(state) {
   if (!state?.vehicles) return [];
-  return Array.isArray(state.vehicles) ? state.vehicles : Object.values(state.vehicles);
+  return Array.isArray(state.vehicles)
+    ? state.vehicles
+    : Object.values(state.vehicles);
+}
+
+function rectToPoly(layout) {
+  if (!layout) return [[0, 0], [100, 0], [100, 100], [0, 100]];
+  const { x, y, w, h } = layout;
+  return [
+    [x, y],
+    [x + w, y],
+    [x + w, y + h],
+    [x, y + h],
+  ];
+}
+
+function getZonePolygon(zone) {
+  if (Array.isArray(zone?.polygon) && zone.polygon.length >= 3) {
+    return zone.polygon;
+  }
+  return rectToPoly(zone?.layout);
+}
+
+function getZoneCenter(zone) {
+  if (zone?.center && Number.isFinite(zone.center.x) && Number.isFinite(zone.center.y)) {
+    return zone.center;
+  }
+  if (zone?.layout) {
+    return {
+      x: zone.layout.x + zone.layout.w / 2,
+      y: zone.layout.y + zone.layout.h / 2,
+    };
+  }
+  const poly = getZonePolygon(zone);
+  let sx = 0;
+  let sy = 0;
+  for (const [px, py] of poly) {
+    sx += px;
+    sy += py;
+  }
+  return { x: sx / poly.length, y: sy / poly.length };
+}
+
+function rotateUnitLocal(lx, ly, rotation) {
+  const r = ((rotation % 360) + 360) % 360;
+  if (r === 90) return [1 - ly, lx];
+  if (r === 180) return [1 - lx, 1 - ly];
+  if (r === 270) return [ly, 1 - lx];
+  return [lx, ly];
+}
+
+function drawRoundedRectPath(ctx, x, y, w, h, r) {
+  const rad = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rad, y);
+  ctx.lineTo(x + w - rad, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+  ctx.lineTo(x + w, y + h - rad);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+  ctx.lineTo(x + rad, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+  ctx.lineTo(x, y + rad);
+  ctx.quadraticCurveTo(x, y, x + rad, y);
+  ctx.closePath();
+}
+
+/**
+ * Draw an affine-mapped textured triangle from (u0,v0),(u1,v1),(u2,v2) to (x0,y0),(x1,y1),(x2,y2).
+ * Slightly expands the clip triangle by 0.6px from its centroid to eliminate hairline seams.
+ */
+function drawTexturedTriangle(ctx, img, x0, y0, x1, y1, x2, y2, u0, v0, u1, v1, u2, v2) {
+  const du1 = u1 - u0;
+  const dv1 = v1 - v0;
+  const du2 = u2 - u0;
+  const dv2 = v2 - v0;
+  const det = du1 * dv2 - dv1 * du2;
+  if (Math.abs(det) < 1e-6) return;
+
+  const dx1 = x1 - x0;
+  const dy1 = y1 - y0;
+  const dx2 = x2 - x0;
+  const dy2 = y2 - y0;
+
+  const a = (dx1 * dv2 - dx2 * dv1) / det;
+  const b = (dy1 * dv2 - dy2 * dv1) / det;
+  const c = (dx2 * du1 - dx1 * du2) / det;
+  const d = (dy2 * du1 - dy1 * du2) / det;
+  const e = x0 - a * u0 - c * v0;
+  const f = y0 - b * u0 - d * v0;
+
+  // Tiny outward expansion to prevent anti-aliased seams between adjacent triangles
+  const cx = (x0 + x1 + x2) / 3;
+  const cy = (y0 + y1 + y2) / 3;
+  const expand = (px, py) => {
+    const vx = px - cx;
+    const vy = py - cy;
+    const len = Math.hypot(vx, vy) || 1;
+    return [px + (vx / len) * 0.65, py + (vy / len) * 0.65];
+  };
+  const [ex0, ey0] = expand(x0, y0);
+  const [ex1, ey1] = expand(x1, y1);
+  const [ex2, ey2] = expand(x2, y2);
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(ex0, ey0);
+  ctx.lineTo(ex1, ey1);
+  ctx.lineTo(ex2, ey2);
+  ctx.closePath();
+  ctx.clip();
+  ctx.transform(a, b, c, d, e, f);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(img, 0, 0);
+  ctx.restore();
 }
 
 export class TacticalRenderer {
@@ -73,9 +205,48 @@ export class TacticalRenderer {
     this.visualMode =
       options.visualMode || (this.assetManifest ? "ASSETS" : "GREYBOX");
     this._preloadScheduled = false;
+
+    // 2.5D Tabletop Camera State
+    this.camera = {
+      panX: 0,
+      panY: 0,
+      zoom: 1,
+      cameraYaw: 0,
+      tiltAngle: 38,
+      calibrationMode: false,
+    };
+
+    this.boardCenter = { x: 420, y: 270 };
+    this.perspDist = PERSP_DIST;
+    this.viewportWidth = canvas.clientWidth || 1280;
+    this.viewportHeight = canvas.clientHeight || 800;
+    this.dpr = typeof window !== "undefined" ? Math.min(window.devicePixelRatio || 1, 2) : 1;
+
+    // Screen-space survivor billboard hitboxes from the most recent render()
+    this._lastSurvivorAnchors = [];
+
     if (this.visualMode === "ASSETS") {
       this.preloadTokens();
     }
+    this.resize();
+  }
+
+  resize() {
+    if (typeof window === "undefined" || !this.canvas) return;
+    const w = Math.max(320, window.innerWidth || this.canvas.clientWidth || 1280);
+    const h = Math.max(240, window.innerHeight || this.canvas.clientHeight || 800);
+    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.viewportWidth = w;
+    this.viewportHeight = h;
+
+    const targetW = Math.round(w * this.dpr);
+    const targetH = Math.round(h * this.dpr);
+    if (this.canvas.width !== targetW || this.canvas.height !== targetH) {
+      this.canvas.width = targetW;
+      this.canvas.height = targetH;
+    }
+    this.canvas.style.width = `${w}px`;
+    this.canvas.style.height = `${h}px`;
   }
 
   _mergeManifest(manifest) {
@@ -103,6 +274,35 @@ export class TacticalRenderer {
   toggleVisualMode() {
     this.setVisualMode(this.visualMode === "ASSETS" ? "GREYBOX" : "ASSETS");
     return this.visualMode;
+  }
+
+  toggleCalibrationMode() {
+    this.camera.calibrationMode = !this.camera.calibrationMode;
+    return this.camera.calibrationMode;
+  }
+
+  rotateCamera(deltaDeg = 90) {
+    this.camera.cameraYaw = ((this.camera.cameraYaw + deltaDeg) % 360 + 360) % 360;
+    return this.camera.cameraYaw;
+  }
+
+  setZoom(newZoom, pivotScreenX = null, pivotScreenY = null) {
+    const clamped = clamp(newZoom, MIN_ZOOM, MAX_ZOOM);
+    if (pivotScreenX != null && pivotScreenY != null) {
+      const worldBefore = this.screenToWorld(pivotScreenX, pivotScreenY);
+      this.camera.zoom = clamped;
+      const screenAfter = this.worldToScreen(worldBefore.x, worldBefore.y);
+      this.camera.panX += pivotScreenX - screenAfter.x;
+      this.camera.panY += pivotScreenY - screenAfter.y;
+    } else {
+      this.camera.zoom = clamped;
+    }
+    return this.camera.zoom;
+  }
+
+  panBy(dx, dy) {
+    this.camera.panX += dx;
+    this.camera.panY += dy;
   }
 
   isAssetsMode() {
@@ -149,338 +349,522 @@ export class TacticalRenderer {
     return this._getLoadedSprite(src);
   }
 
-  hitTestZone(canvasX, canvasY, state) {
+  _computeWorldBounds(state) {
+    if (
+      state?.worldBounds &&
+      Number.isFinite(state.worldBounds.width) &&
+      Number.isFinite(state.worldBounds.height) &&
+      state.worldBounds.width > 0 &&
+      state.worldBounds.height > 0
+    ) {
+      return {
+        minX: 0,
+        minY: 0,
+        maxX: state.worldBounds.width,
+        maxY: state.worldBounds.height,
+      };
+    }
+
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+
+    if (Array.isArray(state?.boardTiles) && state.boardTiles.length > 0) {
+      for (const t of state.boardTiles) {
+        minX = Math.min(minX, t.x);
+        minY = Math.min(minY, t.y);
+        maxX = Math.max(maxX, t.x + t.w);
+        maxY = Math.max(maxY, t.y + t.h);
+      }
+    }
+
+    if (!Number.isFinite(minX) && state?.zones) {
+      for (const zone of Object.values(state.zones)) {
+        const poly = getZonePolygon(zone);
+        for (const [px, py] of poly) {
+          minX = Math.min(minX, px);
+          minY = Math.min(minY, py);
+          maxX = Math.max(maxX, px);
+          maxY = Math.max(maxY, py);
+        }
+      }
+    }
+
+    if (!Number.isFinite(minX)) {
+      return { minX: 0, minY: 0, maxX: 840, maxY: 540 };
+    }
+    return { minX, minY, maxX, maxY };
+  }
+
+  /**
+   * Exact 2.5D Tilted Tabletop Projection: World (wx, wy) -> Screen (sx, sy)
+   */
+  worldToScreen(wx, wy) {
+    const cx = this.boardCenter.x;
+    const cy = this.boardCenter.y;
+    const rad = (this.camera.cameraYaw * Math.PI) / 180;
+    const cosY = Math.cos(rad);
+    const sinY = Math.sin(rad);
+    const tiltScale = Math.cos((this.camera.tiltAngle * Math.PI) / 180);
+    const zoom = this.camera.zoom;
+
+    const dx = wx - cx;
+    const dy = wy - cy;
+    const rx = dx * cosY - dy * sinY;
+    const ry = dx * sinY + dy * cosY;
+
+    const denom = Math.max(0.25, 1 - ry / this.perspDist);
+    const p = 1 / denom;
+
+    const sx = this.camera.panX + rx * zoom * p;
+    const sy = this.camera.panY + ry * zoom * tiltScale * p;
+    return { x: sx, y: sy, p, rx, ry };
+  }
+
+  /**
+   * Exact mathematical inverse of worldToScreen(wx, wy)
+   */
+  screenToWorld(sx, sy) {
+    const cx = this.boardCenter.x;
+    const cy = this.boardCenter.y;
+    const rad = (this.camera.cameraYaw * Math.PI) / 180;
+    const cosY = Math.cos(rad);
+    const sinY = Math.sin(rad);
+    const tiltScale = Math.cos((this.camera.tiltAngle * Math.PI) / 180);
+    const zoom = this.camera.zoom || 1;
+
+    const u = (sy - this.camera.panY) / (zoom * tiltScale);
+    const invDenom = 1 + u / this.perspDist;
+    const safeInvDenom = Math.abs(invDenom) < 1e-4 ? 1e-4 : invDenom;
+    const ry = u / safeInvDenom;
+    const p = safeInvDenom;
+    const rx = (sx - this.camera.panX) / (zoom * p);
+
+    const dx = rx * cosY + ry * sinY;
+    const dy = -rx * sinY + ry * cosY;
+
+    return { x: dx + cx, y: dy + cy };
+  }
+
+  /**
+   * Centers and scales any 2x2, 3x2, 3x3, or sandbox board cleanly inside the viewport
+   * for both desktop (1280x800) and mobile landscape (844x390).
+   */
+  fitBoardToViewport(state) {
+    this.resize();
+    const bounds = this._computeWorldBounds(state);
+    this.boardCenter = {
+      x: (bounds.minX + bounds.maxX) / 2,
+      y: (bounds.minY + bounds.maxY) / 2,
+    };
+
+    // Temporarily evaluate projection at zoom=1, pan=(0,0)
+    const savedZoom = this.camera.zoom;
+    const savedPanX = this.camera.panX;
+    const savedPanY = this.camera.panY;
+    this.camera.zoom = 1;
+    this.camera.panX = 0;
+    this.camera.panY = 0;
+
+    const corners = [
+      [bounds.minX, bounds.minY],
+      [bounds.maxX, bounds.minY],
+      [bounds.maxX, bounds.maxY],
+      [bounds.minX, bounds.maxY],
+    ].map(([wx, wy]) => this.worldToScreen(wx, wy));
+
+    let minSx = Infinity;
+    let maxSx = -Infinity;
+    let minSy = Infinity;
+    let maxSy = -Infinity;
+    for (const c of corners) {
+      minSx = Math.min(minSx, c.x);
+      maxSx = Math.max(maxSx, c.x);
+      minSy = Math.min(minSy, c.y);
+      maxSy = Math.max(maxSy, c.y);
+    }
+
+    const projW = Math.max(1, maxSx - minSx);
+    const projH = Math.max(1, maxSy - minSy);
+
+    const isCompactHeight = this.viewportHeight < 500;
+    const topPad = isCompactHeight ? 52 : 66;
+    const bottomPad = isCompactHeight ? 56 : 74;
+    const sidePad = isCompactHeight ? 24 : 36;
+
+    const availW = Math.max(160, this.viewportWidth - sidePad * 2);
+    const availH = Math.max(140, this.viewportHeight - topPad - bottomPad);
+
+    const fitZoom = clamp(Math.min(availW / projW, availH / projH), MIN_ZOOM, MAX_ZOOM);
+    this.camera.zoom = Number.isFinite(fitZoom) ? fitZoom : savedZoom;
+
+    // Center the projected bounding box inside the safe area
+    const midSx = ((minSx + maxSx) / 2) * this.camera.zoom;
+    const midSy = ((minSy + maxSy) / 2) * this.camera.zoom;
+    const targetCenterX = this.viewportWidth / 2;
+    const targetCenterY = topPad + availH / 2;
+
+    this.camera.panX = Number.isFinite(targetCenterX - midSx)
+      ? targetCenterX - midSx
+      : savedPanX;
+    this.camera.panY = Number.isFinite(targetCenterY - midSy)
+      ? targetCenterY - midSy
+      : savedPanY;
+  }
+
+  /**
+   * Hit-test a zone using exact screenToWorld + pointInPolygon (fallback to layout rect)
+   */
+  hitTestZone(screenX, screenY, state) {
+    if (!state?.zones) return null;
+    const { x: wx, y: wy } = this.screenToWorld(screenX, screenY);
+
     for (const [zId, zone] of Object.entries(state.zones)) {
-      const { x, y, w, h } = zone.layout;
-      if (canvasX >= x && canvasX <= x + w && canvasY >= y && canvasY <= y + h) {
-        return zId;
+      if (Array.isArray(zone.polygon) && zone.polygon.length >= 3) {
+        if (pointInPolygon(wx, wy, zone.polygon)) {
+          return zId;
+        }
+      } else if (zone.layout) {
+        const { x, y, w, h } = zone.layout;
+        if (wx >= x && wx <= x + w && wy >= y && wy <= y + h) {
+          return zId;
+        }
       }
     }
     return null;
   }
 
-  render(state, uiState = {}) {
-    const ctx = this.ctx;
-    const { width, height } = this.canvas;
-    const useAssets = this.isAssetsMode();
-    const hasBoardTiles = useAssets && Array.isArray(state.boardTiles) && state.boardTiles.length > 0;
-
-    ctx.clearRect(0, 0, width, height);
-
-    // 0. Background tactical grid
-    ctx.fillStyle = "#0b1120";
-    ctx.fillRect(0, 0, width, height);
-    ctx.strokeStyle = "rgba(51, 65, 85, 0.25)";
-    ctx.lineWidth = 1;
-    for (let gx = 0; gx < width; gx += 40) {
-      ctx.beginPath();
-      ctx.moveTo(gx, 0);
-      ctx.lineTo(gx, height);
-      ctx.stroke();
+  /**
+   * Hit-test alive survivor billboard anchors (front-most first)
+   */
+  hitTestSurvivor(screenX, screenY, state) {
+    if (!state?.survivors || !this._lastSurvivorAnchors.length) return null;
+    for (let i = this._lastSurvivorAnchors.length - 1; i >= 0; i--) {
+      const a = this._lastSurvivorAnchors[i];
+      const pad = 8;
+      if (
+        screenX >= a.left - pad &&
+        screenX <= a.right + pad &&
+        screenY >= a.top - pad &&
+        screenY <= a.bottom + pad
+      ) {
+        return a.survivorId;
+      }
+      const dist = Math.hypot(screenX - a.sx, screenY - (a.sy - a.height * 0.45));
+      if (dist <= Math.max(24, a.width * 0.7)) {
+        return a.survivorId;
+      }
     }
-    for (let gy = 0; gy < height; gy += 40) {
-      ctx.beginPath();
-      ctx.moveTo(0, gy);
-      ctx.lineTo(width, gy);
-      ctx.stroke();
-    }
-
-    // 0.5 Board Tiles Layer (ASSETS mode only)
-    if (hasBoardTiles) {
-      this._drawBoardTiles(ctx, state.boardTiles);
-    }
-
-    // 1. Draw Links (lines first; door badges drawn after zones so they stay on top!)
-    for (const link of state.links) {
-      const zA = state.zones[link.from];
-      const zB = state.zones[link.to];
-      if (!zA || !zB) continue;
-      const ax = zA.layout.x + zA.layout.w / 2;
-      const ay = zA.layout.y + zA.layout.h / 2;
-      const bx = zB.layout.x + zB.layout.w / 2;
-      const by = zB.layout.y + zB.layout.h / 2;
-
-      const isColorLocked = Boolean(link.lockColor && !link.colorUnlocked);
-      ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(ax, ay);
-      ctx.lineTo(bx, by);
-      if (link.isOpen) {
-        ctx.strokeStyle = link.type === "DOOR" ? "#38bdf8" : "#64748b";
-        ctx.lineWidth = 6;
-        if (link.type === "DOOR") ctx.setLineDash([8, 5]);
-      } else if (isColorLocked) {
-        ctx.strokeStyle = COLOR_HEX_MAP[String(link.lockColor).toUpperCase()] || "#f59e0b";
-        ctx.lineWidth = 6;
-      } else {
-        ctx.strokeStyle = "#f59e0b";
-        ctx.lineWidth = 6;
-      }
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    // 2. Draw Zones
-    const highlightZones = new Set(uiState.highlightZoneIds || []);
-    const allVehicles = getVehiclesArray(state);
-
-    for (const [zId, zone] of Object.entries(state.zones)) {
-      const { x, y, w, h } = zone.layout;
-      const isHighlighted = highlightZones.has(zId);
-
-      ctx.save();
-      if (hasBoardTiles) {
-        if (zone.isExit) {
-          ctx.fillStyle = "rgba(6, 78, 59, 0.56)";
-        } else if (zone.isZombieExit) {
-          ctx.fillStyle = "rgba(127, 29, 29, 0.52)";
-        } else {
-          ctx.fillStyle =
-            zone.type === "INDOOR"
-              ? "rgba(30, 41, 59, 0.62)"
-              : "rgba(15, 23, 42, 0.44)";
-        }
-      } else {
-        if (zone.isExit) {
-          ctx.fillStyle = "#064e3b";
-        } else if (zone.isZombieExit) {
-          ctx.fillStyle = "#3b1118";
-        } else {
-          ctx.fillStyle = zone.type === "INDOOR" ? "#1e293b" : "#131c31";
-        }
-      }
-      ctx.fillRect(x, y, w, h);
-
-      // Highlight glow fill for targetable zones
-      if (isHighlighted) {
-        ctx.fillStyle = "rgba(245, 158, 11, 0.16)";
-        ctx.fillRect(x, y, w, h);
-      }
-
-      ctx.lineWidth = isHighlighted ? 3 : 2;
-      ctx.strokeStyle = isHighlighted
-        ? "#f59e0b"
-        : zone.isExit
-        ? "#10b981"
-        : zone.isZombieExit
-        ? "#f43f5e"
-        : zone.spawnPoint && zone.spawnActive !== false
-        ? "#ef4444"
-        : "#475569";
-      ctx.strokeRect(x, y, w, h);
-
-      // Subtle top header scrim in ASSETS mode for crisp text readability
-      if (hasBoardTiles) {
-        ctx.fillStyle = "rgba(9, 14, 26, 0.65)";
-        ctx.fillRect(x + 1, y + 1, w - 2, 34);
-      }
-
-      // Zone Header
-      ctx.fillStyle = "#f8fafc";
-      ctx.font = "bold 12px sans-serif";
-      ctx.textAlign = "left";
-      ctx.textBaseline = "top";
-      ctx.fillText(zone.name, x + 8, y + 6);
-
-      // Sub-badges (INDOOR/OUTDOOR, SPAWN, EXIT, START, MANHOLE, ZOMBIE_EXIT, VEHICLE)
-      const badges = [];
-      badges.push(zone.type === "INDOOR" ? "室內" : "室外");
-      if (zone.isStart) badges.push("起點");
-      if (zone.isExit) badges.push("撤離點");
-      if (zone.isZombieExit) badges.push("喪屍逃離口");
-      if (zone.spawnPoint) {
-        if (zone.spawnActive === false) {
-          badges.push(`刷怪點(鎖:${zone.spawnPointColor || "色"})`);
-        } else if (zone.destructible) {
-          badges.push("可摧毀刷怪點");
-        } else {
-          badges.push("刷怪點");
-        }
-      } else if (zone.spawnDestroyed) {
-        badges.push("刷怪點已毀");
-      }
-      if (zone.hasManhole) badges.push("下水道");
-      if (zone.tags?.includes("NO_SEARCH")) badges.push("不可搜");
-      if (zone.tags?.includes("SEARCHABLE_VEHICLE")) {
-        badges.push(zone.searchExhausted ? "警車(耗盡)" : "警車可搜");
-      }
-
-      ctx.fillStyle = "#cbd5e1";
-      ctx.font = "10px sans-serif";
-      ctx.fillText(badges.join(" · "), x + 8, y + 21);
-
-      // Top-right token strip: Noise + Spawn + Start + Exit
-      const noise = uiState.zoneNoiseMap?.[zId] ?? 0;
-      let rightCursorX = x + w - 8;
-
-      // Noise badge / token
-      if (useAssets && noise > 0) {
-        const noiseImg = this._getTokenSprite("noise");
-        if (noiseImg) {
-          const size = 20;
-          ctx.imageSmoothingEnabled = false;
-          ctx.drawImage(noiseImg, rightCursorX - size, y + 4, size, size);
-          // Count pill on corner
-          ctx.fillStyle = "#0f172a";
-          ctx.beginPath();
-          ctx.arc(rightCursorX - 2, y + 22, 7, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = "#fbbf24";
-          ctx.font = "bold 9px sans-serif";
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText(String(noise), rightCursorX - 2, y + 22);
-          rightCursorX -= size + 6;
-        } else {
-          ctx.fillStyle = "#fbbf24";
-          ctx.font = "bold 11px sans-serif";
-          ctx.textAlign = "right";
-          ctx.textBaseline = "top";
-          ctx.fillText(`🔊${noise}`, rightCursorX, y + 6);
-          rightCursorX -= 32;
-        }
-      } else {
-        ctx.fillStyle = noise > 0 ? "#fbbf24" : "#64748b";
-        ctx.font = "bold 11px sans-serif";
-        ctx.textAlign = "right";
-        ctx.textBaseline = "top";
-        ctx.fillText(`🔊${noise}`, rightCursorX, y + 6);
-        rightCursorX -= 32;
-      }
-
-      // Active spawn point token
-      if (useAssets && zone.spawnPoint && zone.spawnActive !== false) {
-        const spawnImg = this._getTokenSprite("spawn_blue");
-        if (spawnImg) {
-          const size = 20;
-          ctx.imageSmoothingEnabled = false;
-          ctx.drawImage(spawnImg, rightCursorX - size, y + 4, size, size);
-          ctx.strokeStyle = zone.destructible ? "#facc15" : "#ef4444";
-          ctx.lineWidth = 1.5;
-          ctx.strokeRect(rightCursorX - size, y + 4, size, size);
-          rightCursorX -= size + 4;
-        }
-      }
-
-      // Exit token
-      if (useAssets && zone.isExit) {
-        const exitImg = this._getTokenSprite("exit");
-        if (exitImg) {
-          const size = 20;
-          ctx.imageSmoothingEnabled = false;
-          ctx.drawImage(exitImg, rightCursorX - size, y + 4, size, size);
-          rightCursorX -= size + 4;
-        }
-      }
-
-      // Start token
-      if (useAssets && zone.isStart) {
-        const startImg = this._getTokenSprite("start");
-        if (startImg) {
-          const size = 20;
-          ctx.imageSmoothingEnabled = false;
-          ctx.drawImage(startImg, rightCursorX - size, y + 4, size, size);
-          rightCursorX -= size + 4;
-        }
-      }
-
-      // Objectives (bottom-left)
-      if (zone.objectives && zone.objectives.length > 0) {
-        this._drawZoneObjectives(ctx, zone, useAssets);
-      }
-
-      // Vehicles (bottom-right)
-      const zoneVehicles = allVehicles.filter((v) => v.zoneId === zId);
-      if (zoneVehicles.length > 0) {
-        this._drawZoneVehicles(ctx, zone, zoneVehicles, useAssets);
-      }
-
-      // Draw Survivors in zone (upper-middle row)
-      const zoneSurvivors = Object.values(state.survivors).filter(
-        (s) => s.alive && s.zoneId === zId
-      );
-      zoneSurvivors.forEach((surv, idx) => {
-        const sx = x + 26 + (idx % 4) * 38;
-        const sy = y + 58 + Math.floor(idx / 4) * 34;
-        const apText = surv.inVehicleId
-          ? `🚗AP:${surv.resources.ap}`
-          : `AP:${surv.resources.ap}`;
-        this.drawEntity(ctx, surv.visual, sx, sy, 13, {
-          isActive: surv.id === state.activeSurvivorId,
-          isInspected:
-            surv.id === state.inspectedSurvivorId &&
-            surv.id !== state.activeSurvivorId,
-          subText: apText,
-        });
-      });
-
-      // Draw Enemies in zone (lower-middle row)
-      const zoneEnemies = state.enemies.filter((e) => e.zoneId === zId);
-      zoneEnemies.forEach((enemy, idx) => {
-        const def = this.gameData.enemies[enemy.enemyId];
-        if (!def) return;
-        const phase = def.phases[enemy.phaseIndex] || def.phases[0];
-        const ex = x + 24 + (idx % 5) * 32;
-        const ey = y + 98 + Math.floor(idx / 5) * 24;
-        this.drawEntity(ctx, def.visual, ex, ey, 10, {
-          subText: `T${phase.toughness}`,
-          isNew: enemy.isNewSpawn,
-        });
-      });
-
-      ctx.restore();
-    }
-
-    // 3. Draw Door/Gate tokens on top of zone borders so they are never obscured
-    for (const link of state.links) {
-      if (link.type !== "DOOR" && link.type !== "GATE") continue;
-      const zA = state.zones[link.from];
-      const zB = state.zones[link.to];
-      if (!zA || !zB) continue;
-      const ax = zA.layout.x + zA.layout.w / 2;
-      const ay = zA.layout.y + zA.layout.h / 2;
-      const bx = zB.layout.x + zB.layout.w / 2;
-      const by = zB.layout.y + zB.layout.h / 2;
-      const mx = (ax + bx) / 2;
-      const my = (ay + by) / 2;
-      this._drawDoorToken(ctx, link, mx, my, useAssets);
-    }
+    return null;
   }
 
-  _drawBoardTiles(ctx, boardTiles) {
+  /**
+   * Get the latest screen anchor for a specific survivor (used to position Radial Menu)
+   */
+  getSurvivorScreenAnchor(survivorId) {
+    const found = this._lastSurvivorAnchors.find((a) => a.survivorId === survivorId);
+    if (found) return { x: found.sx, y: found.sy - found.height * 0.55 };
+    return null;
+  }
+
+  render(state, uiState = {}) {
+    if (!this.ctx || !state) return;
+    const ctx = this.ctx;
+    const w = this.viewportWidth;
+    const h = this.viewportHeight;
+    const useAssets = this.isAssetsMode();
+    const hasBoardTiles =
+      useAssets && Array.isArray(state.boardTiles) && state.boardTiles.length > 0;
+
+    // Ensure boardCenter stays synced if state bounds changed
+    const bounds = this._computeWorldBounds(state);
+    this.boardCenter = {
+      x: (bounds.minX + bounds.maxX) / 2,
+      y: (bounds.minY + bounds.maxY) / 2,
+    };
+
     ctx.save();
-    ctx.imageSmoothingEnabled = false;
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    // 0. Deep tabletop felt / dark slate radial vignette background
+    const bgGrad = ctx.createRadialGradient(
+      w * 0.5,
+      h * 0.45,
+      40,
+      w * 0.5,
+      h * 0.5,
+      Math.max(w, h) * 0.78
+    );
+    bgGrad.addColorStop(0, "#151f33");
+    bgGrad.addColorStop(1, "#070b14");
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle tabletop ambient board drop-shadow
+    this._drawBoardShadow(ctx, bounds);
+
+    // 1. Render Real Board Tiles under 2.5D perspective transform
+    if (hasBoardTiles) {
+      this._drawBoardTiles25D(ctx, state.boardTiles);
+    }
+
+    // 2. Render Zones (minimal overlays in normal play, full geometry in Greybox)
+    const highlightZones = new Set(uiState.highlightZoneIds || []);
+    this._drawZones25D(ctx, state, highlightZones, hasBoardTiles, useAssets);
+
+    // 3. Render Links & Doors
+    this._drawLinksAndDoors25D(ctx, state, useAssets, hasBoardTiles);
+
+    // 4. Render Micro-Icons (spawn, manhole, noise, objectives, vehicles)
+    this._drawZoneMicroIcons25D(ctx, state, uiState, useAssets);
+
+    // 5. Calibration Mode Overlay (cyan/magenta polygons, localId, edgePorts)
+    if (this.camera.calibrationMode) {
+      this._drawCalibrationOverlay(ctx, state);
+    }
+
+    // 6. Collect & Render Billboard Sprites (Survivors + Horde Ring Scatter Enemies)
+    //    Sorted by projected sy ascending (Painter's Algorithm)
+    this._drawBillboards25D(ctx, state);
+
+    ctx.restore();
+  }
+
+  _drawBoardShadow(ctx, bounds) {
+    const pad = 14;
+    const pts = [
+      this.worldToScreen(bounds.minX - pad, bounds.minY - pad),
+      this.worldToScreen(bounds.maxX + pad, bounds.minY - pad),
+      this.worldToScreen(bounds.maxX + pad, bounds.maxY + pad),
+      this.worldToScreen(bounds.minX - pad, bounds.maxY + pad),
+    ];
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y + 14);
+    ctx.lineTo(pts[1].x, pts[1].y + 14);
+    ctx.lineTo(pts[2].x, pts[2].y + 20);
+    ctx.lineTo(pts[3].x, pts[3].y + 20);
+    ctx.closePath();
+    ctx.fillStyle = "rgba(2, 6, 23, 0.72)";
+    ctx.fill();
+
+    // Tabletop rim bevel
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    ctx.lineTo(pts[1].x, pts[1].y);
+    ctx.lineTo(pts[2].x, pts[2].y);
+    ctx.lineTo(pts[3].x, pts[3].y);
+    ctx.closePath();
+    ctx.fillStyle = "#0b1220";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.25)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  _drawBoardTiles25D(ctx, boardTiles) {
+    const SUBDIV = 3; // 3x3 quads = 18 triangles per tile -> smooth perspective with <2ms frame cost
+    ctx.save();
+    ctx.globalAlpha = 0.94;
     for (const tile of boardTiles) {
       const src = this.assetManifest?.tiles?.[tile.tileCode];
       const img = this._getLoadedSprite(src);
-      if (!img) continue;
-      const { x, y, w, h } = tile;
-      const rot = ((tile.rotation || 0) * Math.PI) / 180;
-
-      ctx.save();
-      ctx.globalAlpha = 0.48;
-      if (rot !== 0) {
-        ctx.translate(x + w / 2, y + h / 2);
-        ctx.rotate(rot);
-        ctx.drawImage(img, -w / 2, -h / 2, w, h);
-      } else {
-        ctx.drawImage(img, x, y, w, h);
+      if (!img) {
+        // Draw placeholder tile quad while image loads
+        const p0 = this.worldToScreen(tile.x, tile.y);
+        const p1 = this.worldToScreen(tile.x + tile.w, tile.y);
+        const p2 = this.worldToScreen(tile.x + tile.w, tile.y + tile.h);
+        const p3 = this.worldToScreen(tile.x, tile.y + tile.h);
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.lineTo(p3.x, p3.y);
+        ctx.closePath();
+        ctx.fillStyle = "#162033";
+        ctx.fill();
+        continue;
       }
-      ctx.restore();
+
+      const rot = tile.rotation || 0;
+      const iw = img.naturalWidth || img.width;
+      const ih = img.naturalHeight || img.height;
+
+      // Build subdivided vertex grid in screen & UV space
+      const grid = [];
+      for (let gy = 0; gy <= SUBDIV; gy++) {
+        const row = [];
+        const ly = gy / SUBDIV;
+        for (let gx = 0; gx <= SUBDIV; gx++) {
+          const lx = gx / SUBDIV;
+          const [rx, ry] = rotateUnitLocal(lx, ly, rot);
+          const wx = tile.x + rx * tile.w;
+          const wy = tile.y + ry * tile.h;
+          const sp = this.worldToScreen(wx, wy);
+          row.push({
+            x: sp.x,
+            y: sp.y,
+            u: lx * iw,
+            v: ly * ih,
+          });
+        }
+        grid.push(row);
+      }
+
+      for (let gy = 0; gy < SUBDIV; gy++) {
+        for (let gx = 0; gx < SUBDIV; gx++) {
+          const tl = grid[gy][gx];
+          const tr = grid[gy][gx + 1];
+          const br = grid[gy + 1][gx + 1];
+          const bl = grid[gy + 1][gx];
+
+          drawTexturedTriangle(
+            ctx,
+            img,
+            tl.x, tl.y, tr.x, tr.y, br.x, br.y,
+            tl.u, tl.v, tr.u, tr.v, br.u, br.v
+          );
+          drawTexturedTriangle(
+            ctx,
+            img,
+            tl.x, tl.y, br.x, br.y, bl.x, bl.y,
+            tl.u, tl.v, br.u, br.v, bl.u, bl.v
+          );
+        }
+      }
     }
     ctx.restore();
   }
 
-  _drawDoorToken(ctx, link, mx, my, useAssets) {
+  _drawZones25D(ctx, state, highlightZones, hasBoardTiles, useAssets) {
+    const pulse = 0.5 + 0.5 * Math.sin(Date.now() * 0.006);
+
+    for (const [zId, zone] of Object.entries(state.zones)) {
+      const poly = getZonePolygon(zone);
+      const pts = poly.map(([wx, wy]) => this.worldToScreen(wx, wy));
+      const isHighlighted = highlightZones.has(zId);
+
+      ctx.save();
+      ctx.beginPath();
+      pts.forEach((pt, idx) => {
+        if (idx === 0) ctx.moveTo(pt.x, pt.y);
+        else ctx.lineTo(pt.x, pt.y);
+      });
+      ctx.closePath();
+
+      // Fill: transparent in ASSETS mode except for highlights / special semantic zones
+      if (!hasBoardTiles) {
+        if (zone.isExit) ctx.fillStyle = "#064e3b";
+        else if (zone.isZombieExit) ctx.fillStyle = "#3b1118";
+        else ctx.fillStyle = zone.type === "INDOOR" ? "#1e293b" : "#131c31";
+        ctx.fill();
+      } else {
+        if (zone.isExit) {
+          ctx.fillStyle = "rgba(16, 185, 129, 0.22)";
+          ctx.fill();
+        } else if (zone.isZombieExit) {
+          ctx.fillStyle = "rgba(244, 63, 94, 0.24)";
+          ctx.fill();
+        }
+      }
+
+      if (isHighlighted) {
+        ctx.fillStyle = `rgba(245, 158, 11, ${(0.22 + 0.14 * pulse).toFixed(3)})`;
+        ctx.fill();
+      }
+
+      // Minimal crisp border
+      if (isHighlighted) {
+        ctx.strokeStyle = "#f59e0b";
+        ctx.lineWidth = 3;
+      } else if (zone.isExit) {
+        ctx.strokeStyle = "rgba(16, 185, 129, 0.78)";
+        ctx.lineWidth = 2;
+      } else if (zone.isZombieExit) {
+        ctx.strokeStyle = "rgba(244, 63, 94, 0.78)";
+        ctx.lineWidth = 2;
+      } else if (zone.spawnPoint && zone.spawnActive !== false) {
+        ctx.strokeStyle = "rgba(239, 68, 68, 0.65)";
+        ctx.lineWidth = 1.6;
+      } else {
+        ctx.strokeStyle = hasBoardTiles
+          ? "rgba(148, 163, 184, 0.24)"
+          : "rgba(100, 116, 139, 0.72)";
+        ctx.lineWidth = hasBoardTiles ? 1 : 1.8;
+      }
+      ctx.stroke();
+
+      // In GREYBOX mode only (no real tile art), draw short zone name in corner so sandbox is legible
+      if (!hasBoardTiles && !this.camera.calibrationMode) {
+        const c = getZoneCenter(zone);
+        const topPt = this.worldToScreen(c.x, (zone.layout?.y ?? c.y) + 16);
+        ctx.fillStyle = "rgba(226, 232, 240, 0.78)";
+        ctx.font = `600 ${Math.round(clamp(10 * this.camera.zoom, 8, 13))}px sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        const shortName = (zone.name || zId).slice(0, 10);
+        ctx.fillText(shortName, topPt.x, topPt.y);
+      }
+
+      ctx.restore();
+    }
+  }
+
+  _drawLinksAndDoors25D(ctx, state, useAssets, hasBoardTiles) {
+    for (const link of state.links) {
+      const zA = state.zones[link.from];
+      const zB = state.zones[link.to];
+      if (!zA || !zB) continue;
+
+      const cA = getZoneCenter(zA);
+      const cB = getZoneCenter(zB);
+      const pA = this.worldToScreen(cA.x, cA.y);
+      const pB = this.worldToScreen(cB.x, cB.y);
+
+      // In GREYBOX mode (or for closed/locked doors), draw subtle connector lines
+      if (!hasBoardTiles) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(pA.x, pA.y);
+        ctx.lineTo(pB.x, pB.y);
+        const isColorLocked = Boolean(link.lockColor && !link.colorUnlocked);
+        if (link.isOpen) {
+          ctx.strokeStyle = link.type === "DOOR" ? "rgba(56,189,248,0.65)" : "rgba(100,116,139,0.5)";
+          ctx.lineWidth = 3;
+          if (link.type === "DOOR") ctx.setLineDash([6, 4]);
+        } else if (isColorLocked) {
+          ctx.strokeStyle = COLOR_HEX_MAP[String(link.lockColor).toUpperCase()] || "#f59e0b";
+          ctx.lineWidth = 3.5;
+        } else {
+          ctx.strokeStyle = "#f59e0b";
+          ctx.lineWidth = 3.5;
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      if (link.type === "DOOR" || link.type === "GATE") {
+        const mxW = (cA.x + cB.x) / 2;
+        const myW = (cA.y + cB.y) / 2;
+        const mp = this.worldToScreen(mxW, myW);
+        this._drawDoorToken(ctx, link, mp.x, mp.y, mp.p, useAssets);
+      }
+    }
+  }
+
+  _drawDoorToken(ctx, link, mx, my, p, useAssets) {
     const colorKey = normalizeColorKey(link.lockColor);
     const isColorLocked = Boolean(link.lockColor && !link.colorUnlocked);
     const tokenKey = `door_${link.isOpen ? "open" : "closed"}_${colorKey}`;
+    const size = clamp(22 * this.camera.zoom * p, 14, 34);
 
     ctx.save();
     if (useAssets) {
       const img = this._getTokenSprite(tokenKey);
       if (img) {
-        const size = 26;
         ctx.imageSmoothingEnabled = false;
         ctx.drawImage(img, mx - size / 2, my - size / 2, size, size);
         ctx.strokeStyle = isColorLocked
@@ -488,233 +872,651 @@ export class TacticalRenderer {
           : link.isOpen
           ? "#38bdf8"
           : "#f8fafc";
-        ctx.lineWidth = isColorLocked ? 2.5 : 1.5;
+        ctx.lineWidth = isColorLocked ? 2.2 : 1.3;
         ctx.strokeRect(mx - size / 2, my - size / 2, size, size);
-
-        if (isColorLocked) {
-          ctx.fillStyle = "#0f172a";
-          ctx.beginPath();
-          ctx.arc(mx + 10, my - 10, 7, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.font = "9px sans-serif";
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText("🔒", mx + 10, my - 10);
-        }
-        if (link.linkedDoorGroupId) {
-          ctx.fillStyle = "#facc15";
-          ctx.font = "bold 9px sans-serif";
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText("⚡", mx - 11, my - 10);
-        }
-        ctx.restore();
-        return;
+      } else {
+        this._drawFallbackDoorBadge(ctx, link, mx, my, size * 0.5, isColorLocked);
       }
+    } else {
+      this._drawFallbackDoorBadge(ctx, link, mx, my, size * 0.5, isColorLocked);
     }
 
-    // Greybox / fallback door badge
+    if (isColorLocked) {
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath();
+      ctx.arc(mx + size * 0.42, my - size * 0.42, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.font = "8px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("🔒", mx + size * 0.42, my - size * 0.42);
+    }
+    if (link.linkedDoorGroupId) {
+      ctx.fillStyle = "#facc15";
+      ctx.font = "bold 9px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("⚡", mx - size * 0.44, my - size * 0.42);
+    }
+    ctx.restore();
+  }
+
+  _drawFallbackDoorBadge(ctx, link, mx, my, r, isColorLocked) {
     ctx.fillStyle = isColorLocked
       ? COLOR_HEX_MAP[String(link.lockColor).toUpperCase()] || "#b45309"
       : link.isOpen
       ? "#0ea5e9"
       : "#b45309";
     ctx.beginPath();
-    ctx.arc(mx, my, 13, 0, Math.PI * 2);
+    ctx.arc(mx, my, r, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = "#f8fafc";
     ctx.lineWidth = 1.5;
     ctx.stroke();
     ctx.fillStyle = "#fff";
-    ctx.font = "bold 11px sans-serif";
+    ctx.font = `bold ${Math.max(8, Math.round(r * 0.9))}px sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(link.isOpen ? "開" : isColorLocked ? "🔒" : "鎖", mx, my);
-    ctx.restore();
+    ctx.fillText(link.isOpen ? "開" : isColorLocked ? "🔒" : "門", mx, my);
   }
 
-  _drawZoneObjectives(ctx, zone, useAssets) {
-    const { x, y, h } = zone.layout;
-    let cursorX = x + 8;
-    const baseY = y + h - 22;
+  _drawZoneMicroIcons25D(ctx, state, uiState, useAssets) {
+    const allVehicles = getVehiclesArray(state);
+    const scaleBase = clamp(this.camera.zoom, 0.6, 1.5);
 
-    if (useAssets) {
-      for (const obj of zone.objectives) {
-        const colorKey = normalizeColorKey(obj.color);
-        const img = this._getTokenSprite(`objective_${colorKey}`);
-        if (img) {
-          const size = 18;
-          ctx.imageSmoothingEnabled = false;
-          ctx.drawImage(img, cursorX, baseY, size, size);
-          ctx.strokeStyle = "#f8fafc";
-          ctx.lineWidth = 1;
-          ctx.strokeRect(cursorX, baseY, size, size);
-          cursorX += size + 4;
-        }
+    for (const [zId, zone] of Object.entries(state.zones)) {
+      const poly = getZonePolygon(zone);
+      const center = getZoneCenter(zone);
+      // Anchor micro-icons near the top-edge interior of the zone polygon
+      let minY = Infinity;
+      let maxY = -Infinity;
+      let minX = Infinity;
+      let maxX = -Infinity;
+      for (const [px, py] of poly) {
+        minX = Math.min(minX, px);
+        maxX = Math.max(maxX, px);
+        minY = Math.min(minY, py);
+        maxY = Math.max(maxY, py);
       }
-      ctx.fillStyle = "#e0f2fe";
-      ctx.font = "bold 10px sans-serif";
-      ctx.textAlign = "left";
-      ctx.textBaseline = "middle";
-      ctx.fillText(
-        zone.objectives.map((o) => o.name).join(", "),
-        cursorX,
-        baseY + 9
-      );
-      return;
+
+      // Compute edge anchor slightly pulled toward zone center so it's always inside polygon
+      const edgeTopW = {
+        x: center.x * 0.55 + ((minX + maxX) / 2) * 0.45,
+        y: center.y * 0.35 + minY * 0.65,
+      };
+      const edgeBottomW = {
+        x: center.x * 0.55 + ((minX + maxX) / 2) * 0.45,
+        y: center.y * 0.35 + maxY * 0.65,
+      };
+
+      const topPt = this.worldToScreen(edgeTopW.x, edgeTopW.y);
+      const botPt = this.worldToScreen(edgeBottomW.x, edgeBottomW.y);
+      const iconSize = clamp(18 * scaleBase * topPt.p, 12, 26);
+
+      // Collect top-edge micro-icons
+      const topIcons = [];
+      const noise = uiState.zoneNoiseMap?.[zId] ?? 0;
+      if (noise > 0) topIcons.push({ kind: "NOISE", value: noise });
+      if (zone.spawnPoint) {
+        topIcons.push({
+          kind: "SPAWN",
+          active: zone.spawnActive !== false,
+          destructible: Boolean(zone.destructible),
+          color: zone.spawnPointColor,
+        });
+      }
+      if (zone.hasManhole) topIcons.push({ kind: "MANHOLE" });
+      if (zone.isStart) topIcons.push({ kind: "START" });
+      if (zone.isExit) topIcons.push({ kind: "EXIT" });
+      if (zone.isZombieExit) topIcons.push({ kind: "ZOMBIE_EXIT" });
+
+      if (topIcons.length > 0) {
+        const gap = iconSize + 4;
+        const startX = topPt.x - ((topIcons.length - 1) * gap) / 2;
+        topIcons.forEach((ic, idx) => {
+          const ix = startX + idx * gap;
+          const iy = topPt.y;
+          this._drawSingleMicroIcon(ctx, ic, ix, iy, iconSize, useAssets);
+        });
+      }
+
+      // Bottom-edge micro-icons: Objectives & Vehicles
+      const objs = zone.objectives || [];
+      const zoneVehicles = allVehicles.filter((v) => v.zoneId === zId);
+      const bottomItems = [];
+      for (const obj of objs) bottomItems.push({ kind: "OBJECTIVE", obj });
+      for (const veh of zoneVehicles) bottomItems.push({ kind: "VEHICLE", veh });
+
+      if (bottomItems.length > 0) {
+        const gap = iconSize + 10;
+        const startX = botPt.x - ((bottomItems.length - 1) * gap) / 2;
+        bottomItems.forEach((item, idx) => {
+          const ix = startX + idx * gap;
+          const iy = botPt.y;
+          if (item.kind === "OBJECTIVE") {
+            this._drawObjectiveMicroIcon(ctx, item.obj, ix, iy, iconSize, useAssets);
+          } else {
+            this._drawVehicleMicroIcon(ctx, item.veh, ix, iy, iconSize, useAssets);
+          }
+        });
+      }
     }
-
-    ctx.fillStyle = "#38bdf8";
-    ctx.font = "bold 11px sans-serif";
-    ctx.textAlign = "left";
-    ctx.textBaseline = "top";
-    ctx.fillText(
-      `🎯 ${zone.objectives.map((o) => o.name).join(", ")}`,
-      x + 8,
-      y + h - 18
-    );
   }
 
-  _drawZoneVehicles(ctx, zone, zoneVehicles, useAssets) {
-    const { x, y, w, h } = zone.layout;
-    const cardW = 46;
-    const cardH = 26;
-
-    zoneVehicles.forEach((v, idx) => {
-      const vx = x + w - 8 - cardW - idx * (cardW + 6);
-      const vy = y + h - cardH - 6;
-      const passengersCount = (v.passengers || []).length;
-      const cargoCount = (v.cargoItems || []).length;
-      const tokenKey = v.type === "SPORTS_CAR" ? "sports_car" : "police_car";
-
-      ctx.save();
-      if (useAssets) {
-        const img = this._getTokenSprite(tokenKey);
-        if (img) {
-          ctx.imageSmoothingEnabled = false;
-          ctx.drawImage(img, vx, vy, cardW, cardH);
-          ctx.strokeStyle = passengersCount > 0 ? "#f59e0b" : "#94a3b8";
-          ctx.lineWidth = passengersCount > 0 ? 2 : 1.2;
-          ctx.strokeRect(vx, vy, cardW, cardH);
-        } else {
-          this._drawVehicleFallbackRect(ctx, v, vx, vy, cardW, cardH, passengersCount);
-        }
+  _drawSingleMicroIcon(ctx, ic, x, y, size, useAssets) {
+    ctx.save();
+    const half = size / 2;
+    if (ic.kind === "NOISE") {
+      const img = useAssets ? this._getTokenSprite("noise") : null;
+      if (img) {
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(img, x - half, y - half, size, size);
       } else {
-        this._drawVehicleFallbackRect(ctx, v, vx, vy, cardW, cardH, passengersCount);
+        ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+        ctx.beginPath();
+        ctx.arc(x, y, half, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#fbbf24";
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
       }
-
-      // Badges overlay (passenger count & cargo count)
-      const badgeParts = [`👤${passengersCount}`];
-      if (v.cargoCapacity > 0 || cargoCount > 0) {
-        badgeParts.push(`📦${cargoCount}/${v.cargoCapacity || 0}`);
-      }
-      const badgeText = badgeParts.join(" ");
-      ctx.fillStyle = "rgba(15, 23, 42, 0.86)";
-      ctx.fillRect(vx - 2, vy - 12, cardW + 4, 12);
-      ctx.fillStyle = "#fde68a";
+      // Crisp count pill
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath();
+      ctx.arc(x + half * 0.72, y + half * 0.65, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#fbbf24";
       ctx.font = "bold 9px sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(badgeText, vx + cardW / 2, vy - 6);
-      ctx.restore();
-    });
-  }
-
-  _drawVehicleFallbackRect(ctx, v, vx, vy, cardW, cardH, passengersCount) {
-    ctx.fillStyle = v.type === "SPORTS_CAR" ? "#7c3aed" : "#1d4ed8";
-    ctx.fillRect(vx, vy, cardW, cardH);
-    ctx.strokeStyle = passengersCount > 0 ? "#f59e0b" : "#e2e8f0";
-    ctx.lineWidth = passengersCount > 0 ? 2 : 1.2;
-    ctx.strokeRect(vx, vy, cardW, cardH);
-    ctx.fillStyle = "#f8fafc";
-    ctx.font = "bold 9px sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(v.type === "SPORTS_CAR" ? "跑車" : "警車", vx + cardW / 2, vy + cardH / 2);
-  }
-
-  drawEntity(ctx, visual, cx, cy, radius, opts = {}) {
-    ctx.save();
-
-    // NB3 Asset-Ready Contract: Sprite Sheet branch with imageSmoothingEnabled = false
-    if (visual?.sprite_sheet) {
-      const img = this._getLoadedSprite(visual.sprite_sheet);
+      ctx.fillText(String(ic.value), x + half * 0.72, y + half * 0.65);
+    } else if (ic.kind === "SPAWN") {
+      const img = useAssets && ic.active ? this._getTokenSprite("spawn_blue") : null;
       if (img) {
         ctx.imageSmoothingEnabled = false;
-        const [fw, fh] = visual.frame_size || [64, 64];
-        ctx.drawImage(img, 0, 0, fw, fh, cx - radius, cy - radius, radius * 2, radius * 2);
-      }
-    } else {
-      ctx.fillStyle = visual?.color || "#cbd5e1";
-      const shape = visual?.shape || "CIRCLE";
-      ctx.beginPath();
-      if (shape === "CIRCLE") {
-        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-      } else if (shape === "SQUARE") {
-        ctx.rect(cx - radius, cy - radius, radius * 2, radius * 2);
-      } else if (shape === "TRIANGLE") {
-        ctx.moveTo(cx, cy - radius);
-        ctx.lineTo(cx + radius, cy + radius);
-        ctx.lineTo(cx - radius, cy + radius);
-        ctx.closePath();
-      } else if (shape === "HEXAGON" || shape === "OCTAGON") {
-        const sides = shape === "HEXAGON" ? 6 : 8;
-        for (let i = 0; i < sides; i++) {
-          const angle = (Math.PI * 2 * i) / sides - Math.PI / 2;
-          const px = cx + Math.cos(angle) * radius;
-          const py = cy + Math.sin(angle) * radius;
-          if (i === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
-        }
-        ctx.closePath();
+        ctx.drawImage(img, x - half, y - half, size, size);
       } else {
-        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.fillStyle = ic.active ? "#dc2626" : "#475569";
+        ctx.beginPath();
+        ctx.arc(x, y, half, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#fff";
+        ctx.font = "bold 9px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(ic.active ? "☠" : "🔒", x, y);
       }
+      ctx.strokeStyle = ic.destructible
+        ? "#facc15"
+        : ic.active
+        ? "#ef4444"
+        : COLOR_HEX_MAP[String(ic.color || "").toUpperCase()] || "#94a3b8";
+      ctx.lineWidth = 1.8;
+      ctx.strokeRect(x - half, y - half, size, size);
+    } else if (ic.kind === "MANHOLE") {
+      ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+      ctx.beginPath();
+      ctx.arc(x, y, half * 0.78, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = "#0f172a";
-      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 1.4;
       ctx.stroke();
+      ctx.fillStyle = "#bae6fd";
+      ctx.font = "bold 8px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("井", x, y);
+    } else if (ic.kind === "START") {
+      const img = useAssets ? this._getTokenSprite("start") : null;
+      if (img) {
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(img, x - half, y - half, size, size);
+      } else {
+        ctx.fillStyle = "#0284c7";
+        ctx.fillRect(x - half, y - half, size, size);
+        ctx.fillStyle = "#fff";
+        ctx.font = "bold 8px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("起", x, y);
+      }
+    } else if (ic.kind === "EXIT") {
+      const img = useAssets ? this._getTokenSprite("exit") : null;
+      if (img) {
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(img, x - half, y - half, size, size);
+      } else {
+        ctx.fillStyle = "#10b981";
+        ctx.fillRect(x - half, y - half, size, size);
+        ctx.fillStyle = "#fff";
+        ctx.font = "bold 8px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("撤", x, y);
+      }
+    } else if (ic.kind === "ZOMBIE_EXIT") {
+      ctx.fillStyle = "#be123c";
+      ctx.beginPath();
+      ctx.arc(x, y, half * 0.88, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#fff";
+      ctx.font = "bold 8px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("逃", x, y);
+    }
+    ctx.restore();
+  }
+
+  _drawObjectiveMicroIcon(ctx, obj, x, y, size, useAssets) {
+    const colorKey = normalizeColorKey(obj.color);
+    const half = size / 2;
+    ctx.save();
+    const img = useAssets ? this._getTokenSprite(`objective_${colorKey}`) : null;
+    if (img) {
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(img, x - half, y - half, size, size);
+      ctx.strokeStyle = "#f8fafc";
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(x - half, y - half, size, size);
+    } else {
+      ctx.fillStyle = COLOR_HEX_MAP[String(obj.color || "RED").toUpperCase()] || "#ef4444";
+      ctx.beginPath();
+      ctx.arc(x, y, half * 0.85, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#f8fafc";
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.fillStyle = "#fff";
+      ctx.font = "bold 9px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("★", x, y);
+    }
+    ctx.restore();
+  }
+
+  _drawVehicleMicroIcon(ctx, veh, x, y, size, useAssets) {
+    const w = size * 1.85;
+    const h = size * 1.05;
+    const tokenKey = veh.type === "SPORTS_CAR" ? "sports_car" : "police_car";
+    const passengers = (veh.passengers || []).length;
+    const cargo = (veh.cargoItems || []).length;
+
+    ctx.save();
+    const img = useAssets ? this._getTokenSprite(tokenKey) : null;
+    if (img) {
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(img, x - w / 2, y - h / 2, w, h);
+    } else {
+      ctx.fillStyle = veh.type === "SPORTS_CAR" ? "#7c3aed" : "#1d4ed8";
+      ctx.fillRect(x - w / 2, y - h / 2, w, h);
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "bold 8px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(veh.type === "SPORTS_CAR" ? "跑車" : "警車", x, y);
+    }
+    ctx.strokeStyle = passengers > 0 ? "#f59e0b" : "#cbd5e1";
+    ctx.lineWidth = passengers > 0 ? 2 : 1.2;
+    ctx.strokeRect(x - w / 2, y - h / 2, w, h);
+
+    // Compact passenger / cargo pill above vehicle
+    const parts = [];
+    if (passengers > 0) parts.push(`👤${passengers}`);
+    if (veh.cargoCapacity > 0 || cargo > 0) parts.push(`📦${cargo}/${veh.cargoCapacity || 0}`);
+    if (parts.length > 0) {
+      const txt = parts.join(" ");
+      ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
+      ctx.fillRect(x - w / 2, y - h / 2 - 11, w, 10);
+      ctx.fillStyle = "#fde68a";
+      ctx.font = "bold 8px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(txt, x, y - h / 2 - 6);
+    }
+    ctx.restore();
+  }
+
+  /**
+   * Calibration Mode: bright cyan/magenta zone.polygon outlines, localId labels, and edgePorts markers
+   */
+  _drawCalibrationOverlay(ctx, state) {
+    ctx.save();
+    for (const [zId, zone] of Object.entries(state.zones)) {
+      const poly = getZonePolygon(zone);
+      const pts = poly.map(([wx, wy]) => this.worldToScreen(wx, wy));
+
+      ctx.beginPath();
+      pts.forEach((pt, idx) => {
+        if (idx === 0) ctx.moveTo(pt.x, pt.y);
+        else ctx.lineTo(pt.x, pt.y);
+      });
+      ctx.closePath();
+      ctx.strokeStyle = zone.type === "INDOOR" ? "#e879f9" : "#22d3ee";
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+
+      // Draw edgePorts markers if present
+      if (Array.isArray(zone.edgePorts) && zone.edgePorts.length > 0) {
+        const tileSize = state.worldBounds?.tileSize || 480;
+        const tileCol = zone.tileCol ?? Math.floor((zone.layout?.x ?? 0) / tileSize);
+        const tileRow = zone.tileRow ?? Math.floor((zone.layout?.y ?? 0) / tileSize);
+        const ox = tileCol * tileSize;
+        const oy = tileRow * tileSize;
+
+        for (const port of zone.edgePorts) {
+          const [a, b] = port.span || [0, 1];
+          let w0;
+          let w1;
+          if (port.side === "N") {
+            w0 = [ox + a * tileSize, oy];
+            w1 = [ox + b * tileSize, oy];
+          } else if (port.side === "S") {
+            w0 = [ox + a * tileSize, oy + tileSize];
+            w1 = [ox + b * tileSize, oy + tileSize];
+          } else if (port.side === "W") {
+            w0 = [ox, oy + a * tileSize];
+            w1 = [ox, oy + b * tileSize];
+          } else {
+            w0 = [ox + tileSize, oy + a * tileSize];
+            w1 = [ox + tileSize, oy + b * tileSize];
+          }
+          const s0 = this.worldToScreen(w0[0], w0[1]);
+          const s1 = this.worldToScreen(w1[0], w1[1]);
+          ctx.beginPath();
+          ctx.moveTo(s0.x, s0.y);
+          ctx.lineTo(s1.x, s1.y);
+          ctx.strokeStyle = PORT_COLOR_MAP[port.portType] || "#ffffff";
+          ctx.lineWidth = 4;
+          ctx.stroke();
+
+          // Midpoint dot
+          const mx = (s0.x + s1.x) / 2;
+          const my = (s0.y + s1.y) / 2;
+          ctx.fillStyle = PORT_COLOR_MAP[port.portType] || "#ffffff";
+          ctx.beginPath();
+          ctx.arc(mx, my, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Crisp localId label at center
+      const c = getZoneCenter(zone);
+      const cp = this.worldToScreen(c.x, c.y);
+      const label = zone.localId || zId;
+      ctx.font = "bold 10px ui-monospace, monospace";
+      const tw = ctx.measureText(label).width + 8;
+      ctx.fillStyle = "rgba(2, 6, 23, 0.82)";
+      ctx.fillRect(cp.x - tw / 2, cp.y - 8, tw, 16);
+      ctx.strokeStyle = zone.type === "INDOOR" ? "#e879f9" : "#22d3ee";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(cp.x - tw / 2, cp.y - 8, tw, 16);
+      ctx.fillStyle = "#f8fafc";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, cp.x, cp.y);
+    }
+    ctx.restore();
+  }
+
+  /**
+   * Billboard Sprites + Horde Ring Scatter + Painter's Algorithm (sorted by sy ascending)
+   */
+  _drawBillboards25D(ctx, state) {
+    const billboards = [];
+    const hordeBadges = [];
+    this._lastSurvivorAnchors = [];
+
+    const allSurvivors = Object.values(state.survivors || {}).filter((s) => s.alive);
+    const allEnemies = state.enemies || [];
+
+    for (const [zId, zone] of Object.entries(state.zones)) {
+      const poly = getZonePolygon(zone);
+      const center = getZoneCenter(zone);
+      const zoneSurvivors = allSurvivors.filter((s) => s.zoneId === zId);
+      const zoneEnemies = allEnemies.filter((e) => e.zoneId === zId);
+
+      // Survivors positioned tightly in the inner core around zone center
+      const survCount = zoneSurvivors.length;
+      const innerR = survCount <= 1 ? 0 : Math.min(20, Math.min(zone.layout?.w || 120, zone.layout?.h || 120) * 0.14);
+      zoneSurvivors.forEach((surv, idx) => {
+        const angle = (Math.PI * 2 * idx) / Math.max(1, survCount) - Math.PI / 2;
+        const wx = center.x + Math.cos(angle) * innerR;
+        const wy = center.y + Math.sin(angle) * innerR;
+        const sp = this.worldToScreen(wx, wy);
+        billboards.push({
+          kind: "SURVIVOR",
+          entity: surv,
+          sx: sp.x,
+          sy: sp.y,
+          p: sp.p,
+        });
+      });
+
+      // Enemies positioned via computeHordeScatterPositions (concentric rings surrounding survivors)
+      if (zoneEnemies.length > 0) {
+        let positions = [];
+        try {
+          positions = computeHordeScatterPositions(
+            poly,
+            center,
+            zoneEnemies.length,
+            survCount > 0
+          );
+        } catch {
+          positions = [];
+        }
+
+        zoneEnemies.forEach((enemy, idx) => {
+          const def = this.gameData?.enemies?.[enemy.enemyId];
+          if (!def) return;
+          const pos = positions[idx] || {
+            x: center.x + ((idx % 5) - 2) * 18,
+            y: center.y + (Math.floor(idx / 5) - 1) * 16,
+          };
+          const sp = this.worldToScreen(pos.x, pos.y);
+          billboards.push({
+            kind: "ENEMY",
+            entity: enemy,
+            def,
+            sx: sp.x,
+            sy: sp.y,
+            p: sp.p,
+          });
+        });
+
+        // Zoomed-out horde count badge when zoom < 0.65 and > 12 enemies of a type
+        if (this.camera.zoom < 0.65 && zoneEnemies.length > 12) {
+          const countsByType = {};
+          for (const e of zoneEnemies) {
+            countsByType[e.enemyId] = (countsByType[e.enemyId] || 0) + 1;
+          }
+          const bigTypes = Object.entries(countsByType).filter(([, c]) => c > 12);
+          if (bigTypes.length > 0) {
+            const cp = this.worldToScreen(center.x, center.y);
+            hordeBadges.push({
+              x: cp.x,
+              y: cp.y - 26,
+              total: zoneEnemies.length,
+              label: `×${zoneEnemies.length}`,
+            });
+          }
+        }
+      }
     }
 
-    // Dual-pointer rings
-    if (opts.isActive) {
-      ctx.beginPath();
-      ctx.arc(cx, cy, radius + 4, 0, Math.PI * 2);
-      ctx.strokeStyle = "#f59e0b";
-      ctx.lineWidth = 2.5;
+    // Painter's Algorithm: draw back-to-front by screen Y ascending
+    billboards.sort((a, b) => a.sy - b.sy);
+
+    for (const b of billboards) {
+      if (b.kind === "SURVIVOR") {
+        this._drawSurvivorStandee(ctx, b, state);
+      } else {
+        this._drawEnemyStandee(ctx, b);
+      }
+    }
+
+    // Draw zoomed-out horde count badges on top
+    for (const badge of hordeBadges) {
+      ctx.save();
+      const text = badge.label;
+      ctx.font = "bold 13px sans-serif";
+      const tw = ctx.measureText(text).width + 16;
+      drawRoundedRectPath(ctx, badge.x - tw / 2, badge.y - 12, tw, 24, 12);
+      ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
+      ctx.fill();
+      ctx.strokeStyle = "#f97316";
+      ctx.lineWidth = 1.8;
       ctx.stroke();
-    } else if (opts.isInspected) {
+      ctx.fillStyle = "#fef08a";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, badge.x, badge.y);
+      ctx.restore();
+    }
+  }
+
+  _drawSurvivorStandee(ctx, b, state) {
+    const surv = b.entity;
+    const scale = clamp(this.camera.zoom * b.p, 0.55, 1.85);
+    const w = 28 * scale;
+    const h = 36 * scale;
+    const sx = b.sx;
+    const sy = b.sy;
+    const isActive = surv.id === state.activeSurvivorId;
+    const isInspected = surv.id === state.inspectedSurvivorId && !isActive;
+
+    ctx.save();
+
+    // Dual-pointer ground ring (gold solid for active, cyan dashed for inspected)
+    if (isActive || isInspected) {
       ctx.beginPath();
-      ctx.setLineDash([4, 3]);
-      ctx.arc(cx, cy, radius + 4, 0, Math.PI * 2);
-      ctx.strokeStyle = "#22d3ee";
-      ctx.lineWidth = 2.5;
+      ctx.ellipse(sx, sy, w * 0.74, w * 0.34, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = isActive ? "#f59e0b" : "#22d3ee";
+      ctx.lineWidth = isActive ? 2.8 : 2.2;
+      if (isInspected) ctx.setLineDash([4, 3]);
       ctx.stroke();
       ctx.setLineDash([]);
     }
 
-    // Center label
-    ctx.fillStyle = "#0f172a";
-    ctx.font = "bold 9px sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    const shortLabel = (visual?.label || "?").slice(0, 2);
-    ctx.fillText(shortLabel, cx, cy);
+    // Elliptical ground shadow
+    ctx.beginPath();
+    ctx.ellipse(sx, sy, w * 0.54, w * 0.24, 0, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(2, 6, 23, 0.55)";
+    ctx.fill();
 
-    // Sub-stat text
-    if (opts.subText) {
-      ctx.fillStyle = "#e2e8f0";
-      ctx.font = "bold 9px sans-serif";
-      ctx.fillText(opts.subText, cx, cy + radius + 8);
+    // Upright standee card
+    const left = sx - w / 2;
+    const top = sy - h;
+    drawRoundedRectPath(ctx, left, top, w, h, 6 * scale);
+    ctx.fillStyle = surv.visual?.color || "#38bdf8";
+    ctx.fill();
+    ctx.strokeStyle = isActive ? "#fef08a" : isInspected ? "#67e8f9" : "#0f172a";
+    ctx.lineWidth = isActive ? 2.4 : 1.6;
+    ctx.stroke();
+
+    // Optional sprite_sheet inside standee
+    if (surv.visual?.sprite_sheet) {
+      const img = this._getLoadedSprite(surv.visual.sprite_sheet);
+      if (img) {
+        ctx.imageSmoothingEnabled = false;
+        const [fw, fh] = surv.visual.frame_size || [64, 64];
+        ctx.drawImage(img, 0, 0, fw, fh, left + 2, top + 2, w - 4, h - 12 * scale);
+      }
+    } else {
+      // Short label in upper body
+      ctx.fillStyle = "#0f172a";
+      ctx.font = `800 ${Math.max(8, Math.round(10 * scale))}px sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const shortLabel = (surv.visual?.label || surv.name || "?").slice(0, 2);
+      ctx.fillText(shortLabel, sx, top + h * 0.42);
     }
 
-    // NEW spawn badge
-    if (opts.isNew) {
+    // Bottom stat strip: AP:x (with car icon if in vehicle)
+    const barH = 11 * scale;
+    ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
+    ctx.fillRect(left + 1, sy - barH - 1, w - 2, barH);
+    ctx.fillStyle = surv.turnDone ? "#94a3b8" : "#86efac";
+    ctx.font = `700 ${Math.max(7, Math.round(8.2 * scale))}px sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const apText = surv.inVehicleId
+      ? `🚗${surv.resources.ap}`
+      : `AP:${surv.resources.ap}`;
+    ctx.fillText(apText, sx, sy - barH / 2 - 1);
+
+    ctx.restore();
+
+    // Register screen hitbox for direct click-to-radial-menu
+    this._lastSurvivorAnchors.push({
+      survivorId: surv.id,
+      sx,
+      sy,
+      left,
+      right: left + w,
+      top,
+      bottom: sy,
+      width: w,
+      height: h,
+    });
+  }
+
+  _drawEnemyStandee(ctx, b) {
+    const enemy = b.entity;
+    const def = b.def;
+    const phase = def.phases?.[enemy.phaseIndex] || def.phases?.[0] || { toughness: 1 };
+
+    // Differentiated scale by enemy type: walker/runner 1.0x, fatty 1.25x, boss 1.55x
+    const typeScale = def.isBoss ? 1.55 : phase.toughness >= 2 ? 1.25 : 1.0;
+    const scale = clamp(this.camera.zoom * b.p, 0.48, 1.75) * typeScale;
+    const w = 18 * scale;
+    const h = 24 * scale;
+    const sx = b.sx;
+    const sy = b.sy;
+
+    ctx.save();
+
+    // Ground shadow
+    ctx.beginPath();
+    ctx.ellipse(sx, sy, w * 0.56, w * 0.24, 0, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(2, 6, 23, 0.52)";
+    ctx.fill();
+
+    // Upright standee frame
+    const left = sx - w / 2;
+    const top = sy - h;
+    drawRoundedRectPath(ctx, left, top, w, h, 4 * scale);
+    ctx.fillStyle = def.visual?.color || "#22c55e";
+    ctx.fill();
+    ctx.strokeStyle = def.isBoss ? "#fef08a" : "#0f172a";
+    ctx.lineWidth = def.isBoss ? 2 : 1.2;
+    ctx.stroke();
+
+    // Short label
+    ctx.fillStyle = "#0f172a";
+    ctx.font = `800 ${Math.max(6, Math.round(7.8 * scale))}px sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const shortLabel = (def.visual?.label || def.name || "Z").slice(0, 2);
+    ctx.fillText(shortLabel, sx, top + h * 0.4);
+
+    // Toughness tag strip
+    const barH = Math.max(7, 8 * scale);
+    ctx.fillStyle = "rgba(15, 23, 42, 0.86)";
+    ctx.fillRect(left + 1, sy - barH - 1, w - 2, barH);
+    ctx.fillStyle = "#f8fafc";
+    ctx.font = `700 ${Math.max(6, Math.round(6.8 * scale))}px sans-serif`;
+    ctx.fillText(`T:${phase.toughness}`, sx, sy - barH / 2 - 1);
+
+    // NEW spawn indicator
+    if (enemy.isNewSpawn) {
       ctx.fillStyle = "#38bdf8";
-      ctx.fillRect(cx + radius - 6, cy - radius - 6, 22, 11);
+      ctx.fillRect(sx + w * 0.12, top - 7, 18, 9);
       ctx.fillStyle = "#0f172a";
-      ctx.font = "bold 8px sans-serif";
-      ctx.fillText("NEW", cx + radius + 5, cy - radius);
+      ctx.font = "bold 7px sans-serif";
+      ctx.fillText("NEW", sx + w * 0.12 + 9, top - 2.5);
     }
 
     ctx.restore();

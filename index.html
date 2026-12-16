@@ -2,104 +2,146 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Zombicide 通用戰術引擎 — 階段一白盒垂直切片</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Zombicide 2.5D 戰術桌遊引擎</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230f172a'/><text x='16' y='23' font-size='20' text-anchor='middle' fill='%23f59e0b'>Z</text></svg>" />
   <link rel="stylesheet" href="styles/main.css" />
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-left">
-      <span class="brand-title">ZOMBICIDE TACTICAL ENGINE</span>
-      <select id="pack-selector" class="pack-select" title="世界觀資料包切換器">
-        <option value="data/modern_zombie_pack.json">現代喪屍基準包 (v2.1.0)</option>
-        <option value="fantasy" disabled>奇幻守城版（階段二預留）</option>
-        <option value="scifi" disabled>太空異形版（階段三預留）</option>
-      </select>
-      <select id="mission-selector" class="pack-select mission-select" title="官方任務切換器">
-        <option value="sandbox">Spec 01 基準沙盒</option>
-      </select>
-      <button id="btn-visual-mode" class="btn btn-secondary btn-sm" title="切換實物素材 / 白盒模式">🎨 實物素材</button>
+  <!-- 100% Fullscreen 2.5D Tabletop Canvas -->
+  <canvas id="tactical-canvas"></canvas>
+
+  <!-- Top-Left Floating Pill Bar -->
+  <header id="top-pill-bar" class="top-pill-bar">
+    <select id="mission-selector" class="pill-select" title="選擇任務">
+      <option value="sandbox">Spec 01 基準沙盒</option>
+    </select>
+
+    <div class="stat-pill" title="當前回合">T<strong id="hud-turn">1</strong></div>
+    <div class="stat-pill danger-pill" id="hud-danger-pill" title="最高警戒等級">
+      <span class="danger-dot" id="hud-danger-dot"></span>
+      <strong id="hud-danger">藍色</strong>
     </div>
-    <div class="topbar-center">
-      <div class="stat-pill">回合 <strong id="hud-turn">1</strong></div>
-      <div class="stat-pill">階段 <strong id="hud-phase">PLAYER_PHASE</strong></div>
-      <div class="stat-pill danger-pill" id="hud-danger-pill">警戒 <strong id="hud-danger">藍色警戒</strong></div>
-      <div class="stat-pill">目標 <strong id="hud-objectives">0 / 2</strong></div>
-      <div class="stat-pill escaped-pill hidden" id="hud-escaped-pill">逃離 <strong id="hud-escaped">0 / 4</strong></div>
-      <div class="stat-pill">牌庫 搜:<strong id="hud-search-deck">62</strong> 刷:<strong id="hud-spawn-deck">42</strong></div>
+    <div class="stat-pill" title="目標進度">★ <strong id="hud-objectives">0/2</strong></div>
+    <div class="stat-pill escaped-pill hidden" id="hud-escaped-pill" title="逃離喪屍上限">
+      ⚠ <strong id="hud-escaped">0/4</strong>
     </div>
-    <div class="topbar-right">
-      <button id="btn-end-player-phase" class="btn btn-danger">結束玩家階段 → 喪屍階段</button>
-      <button id="btn-reset-game" class="btn btn-secondary">重置戰局</button>
+
+    <button id="btn-end-player-phase" class="pill-btn pill-btn-danger" title="結束玩家階段 → 喪屍階段">結束回合</button>
+
+    <div class="pill-icon-group">
+      <button id="btn-rotate-board" class="icon-btn" title="旋轉桌面 90°">↻90°</button>
+      <button id="btn-fit-view" class="icon-btn" title="適配全景">⌖</button>
+      <button id="btn-visual-mode" class="icon-btn" title="切換實物素材 / 白盒">🎨</button>
+      <button id="btn-calibration" class="icon-btn" title="切換座標校準模式">📐</button>
+      <button id="btn-toggle-log" class="icon-btn" title="開關戰鬥日誌">📜</button>
+      <button id="btn-toggle-qa" class="icon-btn" title="開關 QA 測試工具">🧪</button>
+      <button id="btn-reset-game" class="icon-btn" title="開新戰局（清除自動存檔）">🔄</button>
     </div>
   </header>
 
-  <main class="workspace">
-    <section class="board-pane">
-      <div id="mission-briefing" class="mission-briefing"></div>
-      <div id="mode-banner" class="mode-banner hidden"></div>
-      <div class="canvas-wrapper">
-        <canvas id="tactical-canvas" width="840" height="540"></canvas>
-      </div>
-      <div class="legend-bar">
-        <span><i class="dot dot-active"></i>行動鎖定角色（金色實線）</span>
-        <span><i class="dot dot-inspect"></i>唯讀檢視角色（青色虛線）</span>
-        <span><i class="dot dot-walker"></i>行屍 T:1</span>
-        <span><i class="dot dot-fatty"></i>肥仔 T:2</span>
-        <span><i class="dot dot-runner"></i>狂喪屍 2動</span>
-        <span><i class="dot dot-boss"></i>獸化BOSS T:3</span>
-        <span>🔊 總噪音 = 存活生還者 + 噪音標記</span>
-      </div>
-      <section class="log-panel">
-        <div class="panel-header">
-          <span>戰鬥與規則結算日誌</span>
-          <button id="btn-clear-log" class="btn-mini">清空顯示</button>
+  <!-- Floating Targeting Mode Banner -->
+  <div id="mode-banner" class="mode-banner hidden"></div>
+
+  <!-- Toast Notifications -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- Bottom-Left Mini Roster Strip -->
+  <nav id="mini-roster" class="mini-roster" aria-label="生還者小隊"></nav>
+
+  <!-- Context Radial Menu (positioned near clicked survivor) -->
+  <div id="radial-menu" class="radial-menu hidden" role="menu"></div>
+
+  <!-- Horizontal Companion Character Sheet Drawer -->
+  <section id="companion-drawer" class="companion-drawer hidden" aria-label="角色裝備面板">
+    <div class="companion-card">
+      <div class="companion-top-bar">
+        <div class="xp-track-wrap" id="companion-xp-track"></div>
+        <div class="companion-top-actions">
+          <span id="companion-reorg-badge" class="reorg-badge">👁️ 0 AP 唯讀檢視</span>
+          <button id="btn-close-companion" class="icon-btn icon-btn-sm" title="關閉角色面板">✕</button>
         </div>
-        <div id="combat-log" class="combat-log"></div>
-      </section>
-    </section>
-
-    <aside class="hud-pane">
-      <div class="panel-header">生還者小隊（雙指針切換）</div>
-      <div id="survivor-roster" class="survivor-roster"></div>
-
-      <div id="readonly-banner" class="readonly-banner hidden">
-        <span>👁️ 唯讀檢視中 — 行動按鈕已停用</span>
-        <button id="btn-return-active" class="btn btn-gold btn-sm">返回當前行動角色</button>
       </div>
 
-      <div id="close-quarters-alert" class="alert-banner hidden">
-        🚨 埋身警報！當前區域存在喪屍，離開需額外消耗 AP（快閃除外）
-      </div>
-
-      <div id="survivor-detail" class="survivor-detail"></div>
-
-      <div class="panel-header">裝備與傷口槽（5 格）</div>
-      <div id="inventory-slots" class="inventory-slots"></div>
-
-      <div class="panel-header">戰術行動</div>
-      <div id="action-controls" class="action-controls"></div>
-
-      <details class="qa-panel">
-        <summary>🧪 QA 測試除錯面板（快速驗證驗收標準）</summary>
-        <div class="qa-body">
-          <div class="qa-row">
-            <select id="qa-item-select"></select>
-            <button id="qa-give-item" class="btn btn-secondary btn-sm">發放給檢視角色</button>
+      <div class="companion-body">
+        <!-- Left: Portrait, Name, Wounds, Prev/Next 0 AP switch -->
+        <div class="companion-left">
+          <div class="companion-nav-row">
+            <button id="btn-companion-prev" class="icon-btn icon-btn-sm" title="上一位隊友 (0 AP)">◀</button>
+            <div class="companion-portrait" id="companion-portrait"></div>
+            <button id="btn-companion-next" class="icon-btn icon-btn-sm" title="下一位隊友 (0 AP)">▶</button>
           </div>
-          <div class="qa-row">
-            <select id="qa-spawn-select"></select>
-            <button id="qa-force-spawn" class="btn btn-secondary btn-sm">強制結算此遭遇卡</button>
+          <div class="companion-identity" id="companion-identity"></div>
+          <div class="companion-wounds" id="companion-wounds"></div>
+          <div class="companion-skills" id="companion-skills"></div>
+        </div>
+
+        <!-- Center: HAND (2) + RESERVE (3+) + Trade Partner -->
+        <div class="companion-center">
+          <div class="slots-group">
+            <div class="slots-section-title">CARD IN HAND（手持）</div>
+            <div id="companion-hand-slots" class="slots-grid"></div>
           </div>
-          <div class="qa-row">
-            <button id="qa-add-xp" class="btn btn-secondary btn-sm">檢視角色 +7 XP（升黃色警戒）</button>
+          <div class="slots-group">
+            <div class="slots-section-title">CARD IN RESERVE（背包）</div>
+            <div id="companion-reserve-slots" class="slots-grid"></div>
           </div>
         </div>
-      </details>
-    </aside>
-  </main>
 
+        <!-- Optional Right: Same-Zone Teammate Trade Column (visible when reorganize unlocked & ally present) -->
+        <div id="companion-trade-pane" class="companion-trade-pane hidden">
+          <div class="trade-header">
+            <span>🤝 同區交易</span>
+            <select id="companion-trade-select" class="pill-select pill-select-sm"></select>
+          </div>
+          <div id="companion-trade-slots" class="trade-slots-list"></div>
+        </div>
+      </div>
+
+      <div class="companion-footer" id="companion-footer"></div>
+    </div>
+  </section>
+
+  <!-- Floating Combat Log Drawer -->
+  <aside id="log-drawer" class="floating-drawer hidden" aria-label="戰鬥日誌">
+    <div class="drawer-header">
+      <span>📜 戰鬥與規則結算日誌</span>
+      <div class="drawer-header-actions">
+        <span class="drawer-deck-meta">搜:<strong id="hud-search-deck">62</strong> 刷:<strong id="hud-spawn-deck">42</strong></span>
+        <button id="btn-clear-log" class="btn-mini">清空</button>
+        <button id="btn-close-log" class="btn-mini">✕</button>
+      </div>
+    </div>
+    <div id="mission-briefing" class="mission-briefing"></div>
+    <div id="combat-log" class="combat-log"></div>
+  </aside>
+
+  <!-- Floating QA Debug Drawer -->
+  <aside id="qa-drawer" class="floating-drawer qa-drawer hidden" aria-label="QA 測試除錯面板">
+    <div class="drawer-header">
+      <span>🧪 QA 測試除錯面板</span>
+      <button id="btn-close-qa" class="btn-mini">✕</button>
+    </div>
+    <div class="qa-body">
+      <div class="qa-row">
+        <select id="qa-item-select"></select>
+        <button id="qa-give-item" class="btn btn-secondary btn-sm">發放道具</button>
+      </div>
+      <div class="qa-row">
+        <select id="qa-spawn-select"></select>
+        <button id="qa-force-spawn" class="btn btn-secondary btn-sm">結算遭遇卡</button>
+      </div>
+      <div class="qa-row">
+        <button id="qa-add-xp" class="btn btn-secondary btn-sm">檢視角色 +7 XP</button>
+        <button id="qa-add-xp-19" class="btn btn-gold btn-sm">+19 XP (橙/紅升級)</button>
+      </div>
+      <div class="qa-row">
+        <button id="qa-spawn-horde" class="btn btn-danger btn-sm">🧟 生成 28 隻屍潮</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Decision & Level-Up Modal -->
   <div id="modal-overlay" class="modal-overlay hidden">
     <div class="modal-card">
       <h3 id="modal-title" class="modal-title">待處理決策</h3>
