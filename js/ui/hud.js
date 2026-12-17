@@ -96,6 +96,8 @@ const el = {
   searchDeck: document.getElementById("hud-search-deck"),
   spawnDeck: document.getElementById("hud-spawn-deck"),
   btnEndPhase: document.getElementById("btn-end-player-phase"),
+  btnToggleSettings: document.getElementById("btn-toggle-settings"),
+  settingsPopover: document.getElementById("settings-popover"),
   btnRotateBoard: document.getElementById("btn-rotate-board"),
   btnFitView: document.getElementById("btn-fit-view"),
   btnVisualMode: document.getElementById("btn-visual-mode"),
@@ -250,7 +252,7 @@ async function bootstrap(packUrl = "data/modern_zombie_pack.json") {
           if (restored) {
             renderer.fitBoardToViewport(engine.state);
             renderAll();
-            showToast("💾 已自動恢復上次戰局", "info", 3200);
+            showToast("已自動恢復上次戰局", "info", 3200);
           }
         }
       }
@@ -342,11 +344,14 @@ function startMission(missionId = "sandbox", opts = {}) {
 
 function updateTopIcons() {
   if (el.btnVisualMode) {
-    el.btnVisualMode.textContent = currentVisualMode === "ASSETS" ? "🎨" : "⬜";
+    el.btnVisualMode.textContent =
+      currentVisualMode === "ASSETS" ? "視覺：實物素材" : "視覺：白盒模式";
     el.btnVisualMode.classList.toggle("is-active", currentVisualMode === "ASSETS");
   }
   if (el.btnCalibration && renderer) {
-    el.btnCalibration.classList.toggle("is-active", Boolean(renderer.camera.calibrationMode));
+    const on = Boolean(renderer.camera.calibrationMode);
+    el.btnCalibration.textContent = on ? "格線校準：開" : "格線校準：關";
+    el.btnCalibration.classList.toggle("is-active", on);
   }
 }
 
@@ -458,11 +463,11 @@ function renderModeBanner() {
   el.modeBanner.classList.remove("hidden");
   let text = "";
   if (interactionMode.type === "MOVE") {
-    text = "🏃 移動模式：點擊金色高亮區域";
+    text = "移動模式：點擊高亮區域";
   } else if (interactionMode.type === "DRIVE_RAM") {
-    text = "🚗 駕車撞擊：點擊相鄰區域（撞擊起點與終點車外實體）";
+    text = "駕車撞擊：點擊相鄰區域";
   } else if (interactionMode.type === "ATTACK") {
-    text = "🎯 攻擊模式：點擊射程內金色高亮區域";
+    text = "攻擊模式：點擊射程內高亮區域";
   }
   el.modeBanner.innerHTML = `<span>${text}</span><button id="btn-cancel-mode" class="btn btn-secondary btn-sm">取消</button>`;
   const cancelBtn = document.getElementById("btn-cancel-mode");
@@ -481,6 +486,7 @@ function renderMiniRoster() {
     const pill = document.createElement("button");
     pill.type = "button";
     pill.className = "roster-pill";
+    pill.title = `${surv.name} · AP ${surv.resources.ap}/${surv.resources.maxAp}`;
     if (surv.id === st.activeSurvivorId) pill.classList.add("is-active");
     if (surv.id === st.inspectedSurvivorId && surv.id !== st.activeSurvivorId) {
       pill.classList.add("is-inspected");
@@ -498,13 +504,11 @@ function renderMiniRoster() {
     for (let i = 0; i < wounds; i++) {
       woundDots.push(`<span class="wound-dot"></span>`);
     }
+    const vehBadge = surv.inVehicleId ? `<span class="roster-veh-tag">車</span>` : "";
 
     pill.innerHTML = `
-      <span class="roster-avatar" style="background:${surv.visual?.color || "#38bdf8"}">${shortLabel}</span>
-      <span class="roster-pill-info">
-        <span class="roster-pill-name">${surv.name.split(" ")[0]}${surv.inVehicleId ? " 🚗" : ""}</span>
-        <span class="roster-dots">${surv.alive ? apDots.join("") + woundDots.join("") : "💀 陣亡"}</span>
-      </span>
+      <span class="roster-avatar" style="background:${surv.visual?.color || "#38bdf8"}">${shortLabel}${vehBadge}</span>
+      <span class="roster-dots">${surv.alive ? apDots.join("") + woundDots.join("") : `<span class="roster-dead-tag">亡</span>`}</span>
     `;
 
     pill.onclick = () => {
@@ -518,13 +522,7 @@ function renderMiniRoster() {
         radialState = null;
         companionOpen = true;
       } else {
-        const anchor = renderer.getSurvivorScreenAnchor(surv.id);
-        radialState = {
-          survivorId: surv.id,
-          stage: "MAIN",
-          screenX: anchor ? anchor.x : window.innerWidth * 0.5,
-          screenY: anchor ? anchor.y : window.innerHeight * 0.5,
-        };
+        radialState = { survivorId: surv.id, stage: "MAIN" };
       }
       renderAll();
     };
@@ -533,29 +531,11 @@ function renderMiniRoster() {
 }
 
 function positionRadialMenu() {
-  if (!radialState || el.radialMenu.classList.contains("hidden")) return;
-  const anchor = renderer.getSurvivorScreenAnchor(radialState.survivorId);
-  const ax = anchor ? anchor.x : radialState.screenX;
-  const ay = anchor ? anchor.y : radialState.screenY;
-
-  const menuRect = el.radialMenu.getBoundingClientRect();
-  const mw = menuRect.width || 240;
-  const mh = menuRect.height || 180;
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
-
-  // Prefer placing slightly to the right/above anchor, clamped cleanly inside safe viewport
-  let left = ax + 24;
-  if (left + mw > vw - 12) {
-    left = ax - mw - 24;
+  // Compact Action Bar is CSS-docked cleanly along the bottom-right edge (<= 48px high)
+  if (el.radialMenu) {
+    el.radialMenu.style.left = "";
+    el.radialMenu.style.top = "";
   }
-  left = Math.max(10, Math.min(vw - mw - 10, left));
-
-  let top = ay - mh * 0.45;
-  top = Math.max(54, Math.min(vh - mh - 64, top));
-
-  el.radialMenu.style.left = `${Math.round(left)}px`;
-  el.radialMenu.style.top = `${Math.round(top)}px`;
 }
 
 function hasDualWieldMatch(surv, slotIdx) {
@@ -613,34 +593,34 @@ function renderRadialMenu() {
   el.radialMenu.classList.remove("hidden");
   el.radialMenu.innerHTML = "";
 
-  // Header
-  const header = document.createElement("div");
-  header.className = "radial-header";
-  header.innerHTML = `
-    <div>
-      <div class="radial-title" style="color:${surv.visual?.color || "#fff"}">${surv.name}</div>
-      <div class="radial-meta">${currentZone?.name || ""} · AP ${surv.resources.ap}/${surv.resources.maxAp}</div>
-    </div>
-    <button id="btn-close-radial" class="icon-btn icon-btn-sm" title="關閉">✕</button>
-  `;
-  el.radialMenu.appendChild(header);
-  header.querySelector("#btn-close-radial").onclick = () => {
-    radialState = null;
-    renderAll();
+  const addBarBtn = (label, cls, onClick, disabled = false, meta = "") => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `cab-btn ${cls || ""}`;
+    btn.disabled = disabled;
+    btn.innerHTML = meta
+      ? `<span>${label}</span><span class="cab-meta">${meta}</span>`
+      : label;
+    btn.onclick = onClick;
+    el.radialMenu.appendChild(btn);
   };
 
-  if (enemiesHere.length > 0) {
-    const alertDiv = document.createElement("div");
-    alertDiv.className = "radial-alert";
-    alertDiv.textContent = `🚨 埋身區（${enemiesHere.length} 敵）離開需 ${moveCost} AP`;
-    el.radialMenu.appendChild(alertDiv);
+  // Compact survivor tag
+  const idTag = document.createElement("span");
+  idTag.className = "cab-identity";
+  idTag.style.color = surv.visual?.color || "#f8fafc";
+  idTag.textContent = `${surv.name.split(" ")[0]} ${surv.resources.ap}/${surv.resources.maxAp}`;
+  el.radialMenu.appendChild(idTag);
+
+  if (enemiesHere.length > 0 && radialState.stage === "MAIN") {
+    const alertTag = document.createElement("span");
+    alertTag.className = "cab-alert";
+    alertTag.textContent = `埋身 ${enemiesHere.length}敵`;
+    el.radialMenu.appendChild(alertTag);
   }
 
-  // Stage-2: Attack Weapon Picker
+  // Stage-2: Attack Weapon Pills (stays single-row <= 48px)
   if (radialState.stage === "ATTACK") {
-    const wrap = document.createElement("div");
-    wrap.className = "radial-stage2";
-
     let weaponCount = 0;
     surv.slotTypes.forEach((slotType, idx) => {
       if (slotType !== "HAND") return;
@@ -648,69 +628,52 @@ function renderRadialMenu() {
       if (!entry) return;
       const eq = gameData.equipments[entry.itemId];
       if (!eq) return;
-
       const isDual = hasDualWieldMatch(surv, idx);
-      const dualBadge = isDual ? " 🔥雙持合併" : "";
+      const dualTag = isDual ? " 雙持" : "";
 
       if (eq.category === "DUAL_MODE_WEAPON" && Array.isArray(eq.modes)) {
         for (const m of eq.modes) {
           weaponCount++;
-          const btn = document.createElement("button");
-          btn.className = "radial-stage2-btn";
-          btn.disabled = isReadOnly || (m.requiresReload && entry.needsReload);
-          btn.innerHTML = `
-            <span>⚔️ ${eq.name} [${m.label}]${dualBadge}</span>
-            <span class="radial-stage2-meta">射程${m.range[0]}-${m.range[1]} · ${m.dice}骰 ${m.accuracy}+ · 威${m.damage}</span>
-          `;
-          btn.onclick = () => {
-            radialState = null;
-            interactionMode = { type: "ATTACK", slotIndex: idx, modeId: m.modeId };
-            renderAll();
-          };
-          wrap.appendChild(btn);
+          addBarBtn(
+            `${eq.name}(${m.label})${dualTag}`,
+            "is-danger",
+            () => {
+              radialState = null;
+              interactionMode = { type: "ATTACK", slotIndex: idx, modeId: m.modeId };
+              renderAll();
+            },
+            isReadOnly || (m.requiresReload && entry.needsReload),
+            `${m.range[0]}-${m.range[1]}`
+          );
         }
       } else if (["MELEE", "RANGED", "CONSUMABLE_WEAPON"].includes(eq.category)) {
         weaponCount++;
-        const btn = document.createElement("button");
-        btn.className = "radial-stage2-btn";
-        btn.disabled = isReadOnly || (eq.requiresReload && entry.needsReload);
-        btn.innerHTML = `
-          <span>${eq.category === "RANGED" ? "🔫" : eq.category === "CONSUMABLE_WEAPON" ? "🔥" : "🪓"} ${eq.name}${dualBadge}</span>
-          <span class="radial-stage2-meta">射程${eq.range[0]}-${eq.range[1]} · ${eq.dice}骰 ${eq.accuracy}+ · 威${eq.damage}</span>
-        `;
-        btn.onclick = () => {
-          radialState = null;
-          interactionMode = { type: "ATTACK", slotIndex: idx, modeId: null };
-          renderAll();
-        };
-        wrap.appendChild(btn);
+        addBarBtn(
+          `${eq.name}${dualTag}`,
+          "is-danger",
+          () => {
+            radialState = null;
+            interactionMode = { type: "ATTACK", slotIndex: idx, modeId: null };
+            renderAll();
+          },
+          isReadOnly || (eq.requiresReload && entry.needsReload),
+          `${eq.range[0]}-${eq.range[1]}`
+        );
       }
     });
 
     if (weaponCount === 0) {
-      const empty = document.createElement("div");
-      empty.className = "radial-meta";
-      empty.textContent = "手持槽位目前沒有可用武器，請先開啟狀態面板整理裝備。";
-      wrap.appendChild(empty);
+      addBarBtn("無可用武器", "", () => {}, true);
     }
-
-    const backBtn = document.createElement("button");
-    backBtn.className = "btn btn-secondary btn-sm";
-    backBtn.textContent = "◀ 返回主選單";
-    backBtn.onclick = () => {
+    addBarBtn("返回", "", () => {
       radialState.stage = "MAIN";
       renderRadialMenu();
-    };
-    wrap.appendChild(backBtn);
-    el.radialMenu.appendChild(wrap);
-    positionRadialMenu();
+    });
     return;
   }
 
-  // Stage-2: Door Picker
+  // Stage-2: Door Pills
   if (radialState.stage === "DOOR") {
-    const wrap = document.createElement("div");
-    wrap.className = "radial-stage2";
     const closedDoors = getAllAdjacentLinks(st, surv.zoneId).filter(
       (x) => x.link.type === "DOOR" && !x.link.isOpen
     );
@@ -718,470 +681,357 @@ function renderRadialMenu() {
     for (const d of closedDoors) {
       const otherName = st.zones[d.neighborId]?.name || d.neighborId;
       const isColorLocked = Boolean(d.link.lockColor && !d.link.colorUnlocked);
-      const btn = document.createElement("button");
-      btn.className = "radial-stage2-btn";
-      btn.style.background = isColorLocked ? "#334155" : "#b45309";
-      btn.disabled = isReadOnly || isColorLocked || !opener;
-      btn.innerHTML = isColorLocked
-        ? `<span>🔒 ${LOCK_COLOR_LABELS[String(d.link.lockColor).toUpperCase()] || d.link.lockColor}鎖 → ${otherName}</span>`
-        : `<span>🚪 開門 → ${otherName}${d.link.linkedDoorGroupId ? " ⚡" : ""}</span><span class="radial-stage2-meta">${opener ? opener.eq.name : "需開門工具"}</span>`;
-      btn.onclick = () => {
-        radialState = null;
-        dispatchAction({ type: "OPEN_DOOR", linkIndex: d.linkIndex });
-      };
-      wrap.appendChild(btn);
+      const label = isColorLocked
+        ? `${LOCK_COLOR_LABELS[String(d.link.lockColor).toUpperCase()] || d.link.lockColor}鎖:${otherName}`
+        : `開門:${otherName}${d.link.linkedDoorGroupId ? "(連動)" : ""}`;
+      addBarBtn(
+        label,
+        isColorLocked ? "" : "is-gold",
+        () => {
+          radialState = null;
+          dispatchAction({ type: "OPEN_DOOR", linkIndex: d.linkIndex });
+        },
+        isReadOnly || isColorLocked || !opener
+      );
     }
-    const backBtn = document.createElement("button");
-    backBtn.className = "btn btn-secondary btn-sm";
-    backBtn.textContent = "◀ 返回";
-    backBtn.onclick = () => {
+    addBarBtn("返回", "", () => {
       radialState.stage = "MAIN";
       renderRadialMenu();
-    };
-    wrap.appendChild(backBtn);
-    el.radialMenu.appendChild(wrap);
-    positionRadialMenu();
+    });
     return;
   }
 
-  // Stage-2: Active Skill Picker
+  // Stage-2: Active Skill Pills
   if (radialState.stage === "SKILL") {
-    const wrap = document.createElement("div");
-    wrap.className = "radial-stage2";
     const activeSkills = getUnlockedActiveSkills(surv);
     for (const sk of activeSkills) {
       if (sk.type === "MAKE_HIGHEST_NOISE") {
-        const btn = document.createElement("button");
-        btn.className = "radial-stage2-btn";
-        btn.style.background = "#1d4ed8";
-        btn.disabled = isReadOnly;
-        btn.innerHTML = `<span>📣 ${sk.label}</span><span class="radial-stage2-meta">成為全場最大噪音</span>`;
-        btn.onclick = () => {
-          radialState = null;
-          dispatchAction({ type: "USE_SKILL", effectId: sk.id });
-        };
-        wrap.appendChild(btn);
+        addBarBtn(
+          sk.label,
+          "is-primary",
+          () => {
+            radialState = null;
+            dispatchAction({ type: "USE_SKILL", effectId: sk.id });
+          },
+          isReadOnly
+        );
       } else if (sk.type === "GRANT_ACTION") {
         const allies = Object.values(st.survivors).filter(
-          (a) => a.alive && a.id !== surv.id
+          (s) => s.alive && s.id !== surv.id
         );
         for (const ally of allies) {
-          const btn = document.createElement("button");
-          btn.className = "radial-stage2-btn";
-          btn.style.background = "#0f766e";
-          btn.disabled = isReadOnly;
-          btn.innerHTML = `<span>⭐ ${sk.label} → ${ally.name.split(" ")[0]}</span><span class="radial-stage2-meta">+${sk.count || 1} AP</span>`;
-          btn.onclick = () => {
-            radialState = null;
-            dispatchAction({
-              type: "USE_SKILL",
-              effectId: sk.id,
-              targetSurvivorId: ally.id,
-            });
-          };
-          wrap.appendChild(btn);
+          addBarBtn(
+            `${sk.label}→${ally.name.split(" ")[0]}`,
+            "is-gold",
+            () => {
+              radialState = null;
+              dispatchAction({
+                type: "USE_SKILL",
+                effectId: sk.id,
+                targetSurvivorId: ally.id,
+              });
+            },
+            isReadOnly
+          );
         }
       } else if (sk.type === "HEAL_WOUND") {
-        const targets = Object.values(st.survivors).filter(
-          (a) => a.alive && a.zoneId === surv.zoneId && countSurvivorWounds(a, gameData) > 0
+        const wounded = Object.values(st.survivors).filter(
+          (s) => s.alive && s.zoneId === surv.zoneId && countSurvivorWounds(s, gameData) > 0
         );
-        if (targets.length === 0) {
-          const info = document.createElement("div");
-          info.className = "radial-meta";
-          info.textContent = `🩹 ${sk.label}：同區域目前沒有受傷的生還者`;
-          wrap.appendChild(info);
-        } else {
-          for (const t of targets) {
-            const btn = document.createElement("button");
-            btn.className = "radial-stage2-btn";
-            btn.style.background = "#15803d";
-            btn.disabled = isReadOnly;
-            btn.innerHTML = `<span>🩹 ${sk.label} → ${t.name.split(" ")[0]}</span><span class="radial-stage2-meta">治療 1 傷口</span>`;
-            btn.onclick = () => {
+        for (const t of wounded) {
+          addBarBtn(
+            `${sk.label}→${t.name.split(" ")[0]}`,
+            "is-success",
+            () => {
               radialState = null;
               dispatchAction({
                 type: "USE_SKILL",
                 effectId: sk.id,
                 targetSurvivorId: t.id,
               });
-            };
-            wrap.appendChild(btn);
-          }
+            },
+            isReadOnly
+          );
         }
       } else if (sk.type === "CLOSE_DOOR") {
         const openDoors = getAllAdjacentLinks(st, surv.zoneId).filter(
           (x) => x.link.type === "DOOR" && x.link.isOpen
         );
-        if (openDoors.length === 0) {
-          const info = document.createElement("div");
-          info.className = "radial-meta";
-          info.textContent = `🔐 ${sk.label}：相鄰沒有已開啟的門`;
-          wrap.appendChild(info);
-        } else {
-          for (const d of openDoors) {
-            const otherName = st.zones[d.neighborId]?.name || d.neighborId;
-            const btn = document.createElement("button");
-            btn.className = "radial-stage2-btn";
-            btn.style.background = "#b45309";
-            btn.disabled = isReadOnly;
-            btn.innerHTML = `<span>🔐 ${sk.label} → ${otherName}</span><span class="radial-stage2-meta">${sk.apCost || 1} AP</span>`;
-            btn.onclick = () => {
+        for (const d of openDoors) {
+          const otherName = st.zones[d.neighborId]?.name || d.neighborId;
+          addBarBtn(
+            `${sk.label}:${otherName}`,
+            "is-gold",
+            () => {
               radialState = null;
               dispatchAction({
                 type: "USE_SKILL",
                 effectId: sk.id,
                 linkIndex: d.linkIndex,
               });
-            };
-            wrap.appendChild(btn);
-          }
+            },
+            isReadOnly
+          );
         }
       }
     }
-    const backBtn = document.createElement("button");
-    backBtn.className = "btn btn-secondary btn-sm";
-    backBtn.textContent = "◀ 返回";
-    backBtn.onclick = () => {
+    addBarBtn("返回", "", () => {
       radialState.stage = "MAIN";
       renderRadialMenu();
-    };
-    wrap.appendChild(backBtn);
-    el.radialMenu.appendChild(wrap);
-    positionRadialMenu();
+    });
     return;
   }
 
-  // Stage-1: Main Radial Grid
-  const grid = document.createElement("div");
-  grid.className = "radial-grid";
-
-  const addRadialBtn = (icon, label, sub, cls, onClick, disabled = false) => {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = `radial-btn ${cls || ""}`;
-    b.disabled = disabled;
-    b.innerHTML = `
-      <span class="radial-btn-icon">${icon}</span>
-      <span>${label}</span>
-      ${sub ? `<span class="radial-btn-sub">${sub}</span>` : ""}
-    `;
-    b.onclick = onClick;
-    grid.appendChild(b);
-  };
-
-  // Core 6 buttons
-  addRadialBtn(
-    "🏃",
-    "移動",
-    `${moveCost} AP`,
-    "is-primary",
-    () => {
+  // Stage-1: Core Single-Row Compact Action Pills
+  if (surv.id !== st.activeSurvivorId && st.activeSurvivorId) {
+    addBarBtn("返回行動角色", "is-gold", () => {
       radialState = null;
-      interactionMode = { type: "MOVE" };
-      renderAll();
-    },
-    isReadOnly
-  );
-
-  addRadialBtn(
-    "⚔️",
-    "攻擊",
-    "選武器",
-    "is-danger",
-    () => {
-      radialState.stage = "ATTACK";
-      renderRadialMenu();
-    },
-    isReadOnly
-  );
-
-  addRadialBtn(
-    "🔍",
-    "搜索",
-    "1 AP",
-    "is-success",
-    () => {
-      radialState = null;
-      dispatchAction({ type: "SEARCH" });
-    },
-    isReadOnly
-  );
-
-  addRadialBtn(
-    "🔊",
-    "噪音",
-    "1 AP",
-    "",
-    () => {
-      radialState = null;
-      dispatchAction({ type: "MAKE_NOISE" });
-    },
-    isReadOnly
-  );
-
-  addRadialBtn(
-    "🎒",
-    "狀態",
-    "0 AP",
-    "is-gold",
-    () => {
-      radialState = null;
-      companionOpen = true;
-      companionSelectedSlot = null;
-      renderAll();
-    },
-    false
-  );
-
-  addRadialBtn(
-    "⏭️",
-    "結束",
-    "本回合",
-    "",
-    () => {
-      radialState = null;
-      dispatchAction({ type: "END_SURVIVOR_TURN" });
-    },
-    isReadOnly
-  );
-
-  // Contextual: Closed Doors
-  const closedDoors = getAllAdjacentLinks(st, surv.zoneId).filter(
-    (x) => x.link.type === "DOOR" && !x.link.isOpen
-  );
-  if (closedDoors.length > 0) {
-    const opener = findDoorOpenerInHands(surv, gameData);
-    addRadialBtn(
-      "🚪",
-      "開門",
-      closedDoors.length > 1 ? `${closedDoors.length} 扇` : opener ? opener.eq.name : "需工具",
-      "is-gold",
+      dispatchAction({ type: "RETURN_TO_ACTIVE" });
+    });
+  } else {
+    addBarBtn(
+      moveCost > 1 ? `移動(${moveCost})` : "移動",
+      "is-primary",
       () => {
-        if (closedDoors.length === 1 && !(closedDoors[0].link.lockColor && !closedDoors[0].link.colorUnlocked)) {
-          radialState = null;
-          dispatchAction({ type: "OPEN_DOOR", linkIndex: closedDoors[0].linkIndex });
-        } else {
-          radialState.stage = "DOOR";
-          renderRadialMenu();
-        }
+        radialState = null;
+        interactionMode = { type: "MOVE" };
+        renderAll();
       },
-      isReadOnly || (closedDoors.length === 1 && (!opener || Boolean(closedDoors[0].link.lockColor && !closedDoors[0].link.colorUnlocked)))
+      isReadOnly || Boolean(surv.inVehicleId)
     );
-  }
 
-  // Contextual: Objectives
-  const zoneObjs = currentZone?.objectives || [];
-  if (zoneObjs.length > 0) {
-    addRadialBtn(
-      "★",
-      "拿目標",
-      zoneObjs[0].name.slice(0, 5),
+    addBarBtn(
+      "攻擊",
+      "is-danger",
+      () => {
+        radialState.stage = "ATTACK";
+        renderRadialMenu();
+      },
+      isReadOnly
+    );
+
+    addBarBtn(
+      "搜索",
       "is-success",
       () => {
         radialState = null;
-        dispatchAction({ type: "PICKUP_OBJECTIVE", objectiveId: zoneObjs[0].id });
+        dispatchAction({ type: "SEARCH" });
+      },
+      isReadOnly
+    );
+
+    addBarBtn(
+      "噪音",
+      "",
+      () => {
+        radialState = null;
+        dispatchAction({ type: "MAKE_NOISE" });
       },
       isReadOnly
     );
   }
 
-  // Contextual: Destructible Spawn Point
-  if (currentZone?.spawnPoint && currentZone.destructible) {
-    addRadialBtn(
-      "💥",
-      "摧毀起點",
-      enemiesHere.length > 0 ? "需清怪" : "1 AP",
-      "is-danger",
-      () => {
-        radialState = null;
-        dispatchAction({ type: "DESTROY_SPAWN_POINT" });
-      },
-      isReadOnly || enemiesHere.length > 0
-    );
-  }
+  // Status / Companion Drawer (always 0 AP)
+  addBarBtn("狀態", "is-gold", () => {
+    radialState = null;
+    companionOpen = true;
+    companionSelectedSlot = null;
+    renderAll();
+  });
 
-  // Contextual: Vehicles
-  const allVehicles = getVehiclesArray(st);
-  const currentVehicle = surv.inVehicleId
-    ? allVehicles.find((v) => v.id === surv.inVehicleId)
-    : null;
-  const zoneVehicles = allVehicles.filter((v) => v.zoneId === surv.zoneId);
-
-  if (currentVehicle) {
-    addRadialBtn(
-      "🚶",
-      "下車",
-      "1 AP",
-      "is-vehicle",
-      () => {
-        radialState = null;
-        dispatchAction({ type: "EXIT_VEHICLE", vehicleId: currentVehicle.id });
-      },
-      isReadOnly
+  if (surv.id === st.activeSurvivorId) {
+    const closedDoors = getAllAdjacentLinks(st, surv.zoneId).filter(
+      (x) => x.link.type === "DOOR" && !x.link.isOpen
     );
+    if (closedDoors.length > 0) {
+      const opener = findDoorOpenerInHands(surv, gameData);
+      addBarBtn(
+        "開門",
+        "is-gold",
+        () => {
+          if (closedDoors.length === 1 && opener && !(closedDoors[0].link.lockColor && !closedDoors[0].link.colorUnlocked)) {
+            radialState = null;
+            dispatchAction({ type: "OPEN_DOOR", linkIndex: closedDoors[0].linkIndex });
+          } else {
+            radialState.stage = "DOOR";
+            renderRadialMenu();
+          }
+        },
+        isReadOnly || !opener
+      );
+    }
 
-    const canDrive =
-      scenario.allowDriving !== false && currentVehicle.drivable !== false;
-    addRadialBtn(
-      "🚗",
-      "駕車撞擊",
-      canDrive ? "1 AP" : "禁駕",
-      "is-danger",
-      () => {
-        radialState = null;
-        interactionMode = { type: "DRIVE_RAM", vehicleId: currentVehicle.id };
-        renderAll();
-      },
-      isReadOnly || !canDrive
-    );
-  } else if (zoneVehicles.length > 0) {
-    const v = zoneVehicles[0];
-    addRadialBtn(
-      "🚗",
-      "上車",
-      v.name.slice(0, 4),
-      "is-vehicle",
-      () => {
-        radialState = null;
-        dispatchAction({ type: "ENTER_VEHICLE", vehicleId: v.id });
-      },
-      isReadOnly
-    );
-  }
-
-  if (zoneVehicles.length > 0) {
-    const v = zoneVehicles[0];
-    if (!v.searchExhausted) {
-      addRadialBtn(
-        "🔎",
-        "搜車",
-        enemiesHere.length > 0 ? "有敵" : "1 AP",
+    const zoneObjs = currentZone?.objectives || [];
+    for (const obj of zoneObjs) {
+      addBarBtn(
+        `目標:${obj.name.slice(0, 4)}`,
         "is-success",
         () => {
           radialState = null;
-          dispatchAction({ type: "SEARCH_VEHICLE", vehicleId: v.id });
+          dispatchAction({ type: "PICKUP_OBJECTIVE", objectiveId: obj.id });
         },
         isReadOnly || enemiesHere.length > 0
       );
     }
 
-    if (v.cargoCapacity > 0) {
-      const cargoItems = v.cargoItems || [];
-      const matchingSlotIdx = surv.slots.findIndex((slot) => {
-        if (!slot) return false;
-        const eq = gameData.equipments[slot.itemId];
-        if (!eq || eq.category === "WOUND") return false;
-        if (Array.isArray(v.cargoTags) && v.cargoTags.length > 0) {
-          return (eq.tags || []).some((t) => v.cargoTags.includes(t));
-        }
-        return true;
-      });
-      if (matchingSlotIdx !== -1 && cargoItems.length < v.cargoCapacity) {
-        addRadialBtn(
-          "📦",
-          "裝貨",
-          `${cargoItems.length}/${v.cargoCapacity}`,
-          "is-gold",
+    if (currentZone?.spawnPoint && currentZone?.destructible) {
+      addBarBtn(
+        "摧毀起點",
+        "is-danger",
+        () => {
+          radialState = null;
+          dispatchAction({ type: "DESTROY_SPAWN_POINT" });
+        },
+        isReadOnly || enemiesHere.length > 0
+      );
+    }
+
+    const vehicles = getVehiclesArray(st);
+    const currentVehicle = surv.inVehicleId
+      ? vehicles.find((v) => v.id === surv.inVehicleId) || null
+      : null;
+    const zoneVehicles = vehicles.filter((v) => v.zoneId === surv.zoneId);
+
+    if (currentVehicle) {
+      addBarBtn(
+        "下車",
+        "is-vehicle",
+        () => {
+          radialState = null;
+          dispatchAction({ type: "EXIT_VEHICLE", vehicleId: currentVehicle.id });
+        },
+        isReadOnly
+      );
+      if (scenario.allowDriving !== false && currentVehicle.drivable !== false) {
+        addBarBtn(
+          "駕車",
+          "is-danger",
           () => {
             radialState = null;
-            dispatchAction({
-              type: "LOAD_CARGO",
-              vehicleId: v.id,
-              slotIndex: matchingSlotIdx,
-            });
+            interactionMode = { type: "DRIVE_RAM", vehicleId: currentVehicle.id };
+            renderAll();
           },
           isReadOnly
         );
       }
-      if (cargoItems.length > 0) {
-        addRadialBtn(
-          "📤",
-          "卸貨",
-          "1 AP",
-          "",
+    } else if (zoneVehicles.length > 0) {
+      const v = zoneVehicles[0];
+      if (scenario.allowDriving !== false && v.drivable !== false) {
+        addBarBtn(
+          "上車",
+          "is-vehicle",
           () => {
             radialState = null;
-            dispatchAction({
-              type: "UNLOAD_CARGO",
-              vehicleId: v.id,
-              cargoIndex: 0,
-            });
+            dispatchAction({ type: "ENTER_VEHICLE", vehicleId: v.id });
           },
           isReadOnly
         );
+      }
+      if (!v.searchExhausted) {
+        addBarBtn(
+          "搜車",
+          "is-success",
+          () => {
+            radialState = null;
+            dispatchAction({ type: "SEARCH_VEHICLE", vehicleId: v.id });
+          },
+          isReadOnly || enemiesHere.length > 0
+        );
+      }
+      if (v.cargoCapacity > 0) {
+        const cargoTags = v.cargoTags || [];
+        const loadableSlot = surv.slots.findIndex((entry) => {
+          if (!entry) return false;
+          const eq = gameData.equipments[entry.itemId];
+          if (!eq || eq.nonDiscardable) return false;
+          return cargoTags.length === 0 || (eq.tags || []).some((t) => cargoTags.includes(t));
+        });
+        if (loadableSlot !== -1 && (v.cargoItems?.length || 0) < v.cargoCapacity) {
+          addBarBtn(
+            "裝貨",
+            "is-gold",
+            () => {
+              radialState = null;
+              dispatchAction({ type: "LOAD_CARGO", vehicleId: v.id, slotIndex: loadableSlot });
+            },
+            isReadOnly
+          );
+        }
+        if ((v.cargoItems?.length || 0) > 0) {
+          addBarBtn(
+            "卸貨",
+            "",
+            () => {
+              radialState = null;
+              dispatchAction({ type: "UNLOAD_CARGO", vehicleId: v.id, cargoIndex: 0 });
+            },
+            isReadOnly
+          );
+        }
       }
     }
-  }
 
-  // Contextual: Reload needed
-  const reloadIdx = surv.slots.findIndex((s) => s && s.needsReload);
-  if (reloadIdx !== -1) {
-    addRadialBtn(
-      "🔄",
-      "裝填",
-      "1 AP",
-      "is-gold",
+    const reloadIdx = surv.slots.findIndex((s) => s && s.needsReload);
+    if (reloadIdx !== -1) {
+      addBarBtn(
+        "裝填",
+        "is-gold",
+        () => {
+          radialState = null;
+          dispatchAction({ type: "RELOAD", slotIndex: reloadIdx });
+        },
+        isReadOnly
+      );
+    }
+
+    const craftPair = findCraftablePair(surv, gameData);
+    if (craftPair) {
+      addBarBtn(
+        "合成",
+        "is-gold",
+        () => {
+          radialState = null;
+          dispatchAction({ type: "CRAFT", slotA: craftPair.slotA, slotB: craftPair.slotB });
+        },
+        isReadOnly
+      );
+    }
+
+    const activeSkills = getUnlockedActiveSkills(surv);
+    if (activeSkills.length > 0) {
+      addBarBtn(
+        "技能",
+        "is-vehicle",
+        () => {
+          radialState.stage = "SKILL";
+          renderRadialMenu();
+        },
+        isReadOnly
+      );
+    }
+
+    addBarBtn(
+      "結束",
+      "",
       () => {
         radialState = null;
-        dispatchAction({ type: "RELOAD", slotIndex: reloadIdx });
+        dispatchAction({ type: "END_SURVIVOR_TURN" });
       },
       isReadOnly
     );
   }
 
-  // Contextual: Craft
-  const craftPair = findCraftablePair(surv, gameData);
-  if (craftPair) {
-    const resEq = gameData.equipments[craftPair.resultId];
-    addRadialBtn(
-      "🧪",
-      "合成",
-      resEq?.name?.slice(0, 4) || "道具",
-      "is-gold",
-      () => {
-        radialState = null;
-        dispatchAction({
-          type: "CRAFT",
-          slotA: craftPair.slotA,
-          slotB: craftPair.slotB,
-        });
-      },
-      isReadOnly
-    );
-  }
-
-  // Contextual: Active Skills
-  const activeSkills = getUnlockedActiveSkills(surv);
-  if (activeSkills.length > 0) {
-    addRadialBtn(
-      "✨",
-      "主動技能",
-      `${activeSkills.length} 項`,
-      "is-primary",
-      () => {
-        radialState.stage = "SKILL";
-        renderRadialMenu();
-      },
-      isReadOnly
-    );
-  }
-
-  el.radialMenu.appendChild(grid);
-
-  if (surv.id !== st.activeSurvivorId && st.activeSurvivorId) {
-    const retBtn = document.createElement("button");
-    retBtn.className = "btn btn-gold btn-sm";
-    retBtn.textContent = "返回當前行動角色";
-    retBtn.onclick = () => {
-      radialState = null;
-      dispatchAction({ type: "RETURN_TO_ACTIVE" });
-    };
-    el.radialMenu.appendChild(retBtn);
-  }
-
-  positionRadialMenu();
+  const closeBtn = document.createElement("button");
+  closeBtn.type = "button";
+  closeBtn.className = "cab-btn cab-btn-close";
+  closeBtn.textContent = "×";
+  closeBtn.title = "收起";
+  closeBtn.onclick = () => {
+    radialState = null;
+    renderAll();
+  };
+  el.radialMenu.appendChild(closeBtn);
 }
-
 function renderCompanionDrawer() {
   if (!companionOpen) {
     el.companionDrawer.classList.add("hidden");
@@ -1210,10 +1060,10 @@ function renderCompanionDrawer() {
 
   // Badge
   if (isUnlocked) {
-    el.companionReorgBadge.textContent = "🔓 整理 / 交易已解鎖 (0 AP 自由操作)";
+    el.companionReorgBadge.textContent = "整理 / 交易已解鎖 (0 AP 自由操作)";
     el.companionReorgBadge.className = "reorg-badge unlocked";
   } else {
-    el.companionReorgBadge.textContent = "👁️ 0 AP 唯讀檢視模式";
+    el.companionReorgBadge.textContent = "0 AP 唯讀檢視模式";
     el.companionReorgBadge.className = "reorg-badge";
   }
 
@@ -1249,11 +1099,11 @@ function renderCompanionDrawer() {
   `;
 
   const wounds = countSurvivorWounds(surv, gameData);
-  const hearts = [];
+  const pips = [];
   for (let i = 0; i < surv.maxWounds; i++) {
-    hearts.push(i < surv.maxWounds - wounds ? "❤️" : "🖤");
+    pips.push(`<span class="hp-pip ${i < surv.maxWounds - wounds ? "alive" : "lost"}"></span>`);
   }
-  el.companionWounds.innerHTML = `<span>${hearts.join(" ")}</span><span>傷口 ${wounds}/${surv.maxWounds}</span>`;
+  el.companionWounds.innerHTML = `<span>${pips.join("")}</span><span>傷口 ${wounds}/${surv.maxWounds}</span>`;
 
   const unlocked = getSurvivorUnlockedEffects(surv, gameData);
   el.companionSkills.innerHTML = unlocked
@@ -1282,7 +1132,7 @@ function renderCompanionDrawer() {
       if (eq.dice) metaParts.push(`${eq.dice}骰 ${eq.accuracy}+`);
       if (eq.damage) metaParts.push(`威${eq.damage}`);
       if (eq.canOpenDoor) metaParts.push("可開門");
-      if (entry.needsReload) metaParts.push("⚠需裝填");
+      if (entry.needsReload) metaParts.push("需裝填");
     }
 
     slotCard.innerHTML = `
@@ -1319,7 +1169,7 @@ function renderCompanionDrawer() {
       if (entry && !eq?.nonDiscardable) {
         const dropBtn = document.createElement("button");
         dropBtn.className = "btn btn-secondary btn-sm";
-        dropBtn.textContent = "🗑 棄";
+        dropBtn.textContent = "棄置";
         dropBtn.onclick = (ev) => {
           ev.stopPropagation();
           companionSelectedSlot = null;
@@ -1368,7 +1218,7 @@ function renderCompanionDrawer() {
         btn.className = "trade-slot-btn";
         btn.disabled = isWound;
         btn.innerHTML = `
-          <span>${sType === "HAND" ? "✋" : "🎒"} ${pEq ? pEq.name : "（空）"}</span>
+          <span>${sType === "HAND" ? "[手]" : "[包]"} ${pEq ? pEq.name : "（空）"}</span>
           <span class="slot-card-meta">${companionSelectedSlot !== null ? "⇄ 交換" : "點擊交易"}</span>
         `;
         btn.onclick = () => {
@@ -1406,8 +1256,8 @@ function renderCompanionDrawer() {
       unlockBtn.className = "btn btn-gold";
       const hasFreeReorg = Boolean(surv.freeReorganizeAvailable || surv.freeReorganize);
       unlockBtn.textContent = hasFreeReorg
-        ? "🔓 免費解鎖整理 / 交易 (0 AP)"
-        : "🔓 解鎖整理 / 交易 (1 AP)";
+        ? "免費解鎖整理 / 交易 (0 AP)"
+        : "解鎖整理 / 交易 (1 AP)";
       unlockBtn.disabled = !hasFreeReorg && surv.resources.ap < 1;
       unlockBtn.onclick = () => {
         companionSelectedSlot = null;
@@ -1417,7 +1267,7 @@ function renderCompanionDrawer() {
     } else {
       const lockBtn = document.createElement("button");
       lockBtn.className = "btn btn-success";
-      lockBtn.textContent = "✅ 完成整理（鎖定）";
+      lockBtn.textContent = "完成整理（鎖定）";
       lockBtn.onclick = () => {
         companionSelectedSlot = null;
         dispatchAction({ type: "LOCK_REORGANIZE" });
@@ -1430,7 +1280,7 @@ function renderCompanionDrawer() {
       const resEq = gameData.equipments[craftPair.resultId];
       const craftBtn = document.createElement("button");
       craftBtn.className = "btn btn-gold";
-      craftBtn.textContent = `🧪 合成：${resEq?.name || craftPair.resultId} (1 AP)`;
+      craftBtn.textContent = `合成：${resEq?.name || craftPair.resultId} (1 AP)`;
       craftBtn.onclick = () => {
         companionSelectedSlot = null;
         dispatchAction({
@@ -1526,7 +1376,7 @@ function renderModal() {
 
   if (st.phase === "VICTORY" || st.phase === "DEFEAT") {
     el.modalOverlay.classList.remove("hidden");
-    el.modalTitle.textContent = st.phase === "VICTORY" ? "🏆 任務勝利！" : "💀 任務失敗";
+    el.modalTitle.textContent = st.phase === "VICTORY" ? "任務勝利" : "任務失敗";
     if (st.phase === "VICTORY") {
       el.modalMessage.textContent = `已完成【${scenario.title || "當前任務"}】所有勝利條件！`;
     } else if (
@@ -1562,13 +1412,13 @@ function renderModal() {
   if (dec.type === "CHOOSE_LEVEL_SKILL") {
     const surv = st.survivors[dec.survivorId];
     const tierName = TIER_LABELS[dec.tierId] || dec.tierId;
-    el.modalTitle.textContent = `⬆️ ${surv?.name || "生還者"} 晉升【${tierName}】— 選擇技能`;
+    el.modalTitle.textContent = `${surv?.name || "生還者"} 晉升【${tierName}】— 選擇技能`;
     for (const skillId of dec.skillIds || []) {
       const ef = gameData.effects?.[skillId] || { label: skillId, type: "" };
       const btn = document.createElement("button");
       btn.className = "skill-choice-btn";
       btn.innerHTML = `
-        <span class="skill-choice-name">✨ ${ef.label || skillId}</span>
+        <span class="skill-choice-name">${ef.label || skillId}</span>
         <span class="skill-choice-desc">${ef.type || "特殊技能"} (${skillId})</span>
       `;
       btn.onclick = () =>
@@ -1576,7 +1426,7 @@ function renderModal() {
       el.modalOptions.appendChild(btn);
     }
   } else if (dec.type === "ASSIGN_WOUND_TARGET") {
-    el.modalTitle.textContent = `🩸 指派承傷生還者（剩餘 ${dec.remainingWounds} 點傷害）`;
+    el.modalTitle.textContent = `指派承傷生還者（剩餘 ${dec.remainingWounds} 點傷害）`;
     for (const sId of dec.candidateIds) {
       const s = st.survivors[sId];
       if (!s || !s.alive) continue;
@@ -1593,7 +1443,7 @@ function renderModal() {
       if (negateItem) {
         const shieldBtn = document.createElement("button");
         shieldBtn.className = "btn btn-success";
-        shieldBtn.textContent = `🛡️ ${s.name} 免費棄掉【${negateItem.eq.name}】（0 AP 抵消 1 傷）`;
+        shieldBtn.textContent = `${s.name} 免費棄掉【${negateItem.eq.name}】（0 AP 抵消 1 傷）`;
         shieldBtn.onclick = () =>
           dispatchAction({
             type: "RESOLVE_WOUND_TARGET",
@@ -1604,7 +1454,7 @@ function renderModal() {
       }
     }
   } else if (dec.type === "DISCARD_FOR_SLOT") {
-    el.modalTitle.textContent = "🎒 裝備槽已滿 — 選擇丟棄物品";
+    el.modalTitle.textContent = "裝備槽已滿 — 選擇丟棄物品";
     const surv = st.survivors[dec.survivorId];
     for (const slotIdx of dec.discardableSlots) {
       const eq = gameData.equipments[surv.slots[slotIdx]?.itemId];
@@ -1624,7 +1474,7 @@ function renderModal() {
       el.modalOptions.appendChild(dropBtn);
     }
   } else if (dec.type === "OFFER_REROLL") {
-    el.modalTitle.textContent = "🎲 是否使用重擲機會？";
+    el.modalTitle.textContent = "是否使用重擲機會？";
     dec.rerollSources.forEach((src, idx) => {
       const btn = document.createElement("button");
       btn.className = "btn btn-gold";
@@ -1640,7 +1490,7 @@ function renderModal() {
       dispatchAction({ type: "RESOLVE_REROLL", doReroll: false });
     el.modalOptions.appendChild(skipBtn);
   } else if (dec.type === "CHOOSE_ATTACK_TARGET") {
-    el.modalTitle.textContent = "🎯 選擇命中敵人";
+    el.modalTitle.textContent = "選擇命中敵人";
     for (const eInstId of dec.candidateEnemyIds) {
       const enemy = st.enemies.find((e) => e.instanceId === eInstId);
       if (!enemy) continue;
@@ -1654,7 +1504,7 @@ function renderModal() {
       el.modalOptions.appendChild(btn);
     }
   } else if (dec.type === "CHOOSE_BOSS_DIRECTION") {
-    el.modalTitle.textContent = "👹 選擇 BOSS 移動方向";
+    el.modalTitle.textContent = "選擇 BOSS 移動方向";
     for (const zId of dec.firstSteps) {
       const btn = document.createElement("button");
       btn.className = "btn btn-gold";
@@ -1936,7 +1786,7 @@ el.btnCalibration?.addEventListener("click", () => {
   const on = renderer.toggleCalibrationMode();
   updateTopIcons();
   renderCanvasOnly();
-  showToast(on ? "📐 已開啟座標校準模式" : "📐 已關閉座標校準模式");
+  showToast(on ? "已開啟格線校準模式" : "已關閉格線校準模式");
 });
 
 el.btnToggleLog?.addEventListener("click", () => {
@@ -1978,7 +1828,7 @@ el.btnCloseQa?.addEventListener("click", () => {
 el.btnReset?.addEventListener("click", () => {
   clearLocalStorageSave();
   startMission(currentMissionId);
-  showToast("🔄 已重置戰局並清除自動存檔");
+  showToast("已重置戰局並清除自動存檔");
 });
 
 // Companion Drawer Navigation (0 AP free switching)
@@ -2052,7 +1902,44 @@ el.qaSpawnHorde?.addEventListener("click", () => {
     count: 28,
   });
   if (res?.ok !== false) {
-    showToast("🧟 已在當前區域生成 28 隻屍潮（環狀包圍測試）");
+    showToast("已在當前區域生成 28 隻屍潮");
+  }
+});
+
+function closeSettingsPopover() {
+  if (!el.settingsPopover) return;
+  el.settingsPopover.classList.add("hidden");
+  el.btnToggleSettings?.classList.remove("is-active");
+}
+
+el.btnToggleSettings?.addEventListener("click", (ev) => {
+  ev.stopPropagation();
+  if (!el.settingsPopover) return;
+  const willOpen = el.settingsPopover.classList.contains("hidden");
+  el.settingsPopover.classList.toggle("hidden", !willOpen);
+  el.btnToggleSettings.classList.toggle("is-active", willOpen);
+  if (willOpen) {
+    const rect = el.btnToggleSettings.getBoundingClientRect();
+    const popW = 164;
+    const left = Math.max(8, Math.min(window.innerWidth - popW - 8, rect.left));
+    el.settingsPopover.style.left = `${Math.round(left)}px`;
+  }
+});
+
+document.addEventListener("click", (ev) => {
+  if (
+    el.settingsPopover &&
+    !el.settingsPopover.classList.contains("hidden") &&
+    !el.settingsPopover.contains(ev.target) &&
+    !el.btnToggleSettings?.contains(ev.target)
+  ) {
+    closeSettingsPopover();
+  }
+});
+
+el.settingsPopover?.addEventListener("click", (ev) => {
+  if (ev.target.closest("button")) {
+    closeSettingsPopover();
   }
 });
 
