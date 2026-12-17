@@ -28,7 +28,7 @@ import {
   getSurvivorUnlockedEffects,
   getTeamHighestDangerLevel,
 } from "../core/topology.js";
-import { TacticalRenderer } from "./renderer.js";
+import { TacticalRenderer } from "./renderer.js?v=2";
 
 const AUTOSAVE_KEY = "zombicide_autosave_v2";
 

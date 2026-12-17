@@ -847,19 +847,91 @@ export class TacticalRenderer {
       }
 
       if (link.type === "DOOR" || link.type === "GATE") {
-        const mxW = (cA.x + cB.x) / 2;
-        const myW = (cA.y + cB.y) / 2;
-        const mp = this.worldToScreen(mxW, myW);
+        const anchorW = this._getDoorWorldAnchor(zA, zB, link);
+        const mp = this.worldToScreen(anchorW.x, anchorW.y);
         this._drawDoorToken(ctx, link, mp.x, mp.y, mp.p, useAssets);
       }
     }
+  }
+
+  /**
+   * Computes the exact world-space midpoint along the shared wall boundary between zA and zB.
+   * For INDOOR <-> OUTDOOR doorways (separated by a sidewalk gap), snaps strictly onto the INDOOR wall edge.
+   */
+  _getDoorWorldAnchor(zA, zB, link) {
+    if (link?.doorPos && typeof link.doorPos.x === "number" && typeof link.doorPos.y === "number") {
+      return link.doorPos;
+    }
+
+    const polyA = getZonePolygon(zA);
+    const polyB = getZonePolygon(zB);
+    const toEdges = (poly) => {
+      const edges = [];
+      for (let i = 0; i < poly.length; i++) {
+        const p0 = poly[i];
+        const p1 = poly[(i + 1) % poly.length];
+        edges.push({ x0: p0[0], y0: p0[1], x1: p1[0], y1: p1[1] });
+      }
+      return edges;
+    };
+
+    const edgesA = toEdges(polyA);
+    const edgesB = toEdges(polyB);
+    const candidates = [];
+    const MAX_GAP = 48; // Handles touching walls (0px) and 0.05*480=24px sidewalk gaps
+    const MIN_OVERLAP = 8;
+
+    for (const eA of edgesA) {
+      const aHoriz = Math.abs(eA.y0 - eA.y1) < 3;
+      const aVert = Math.abs(eA.x0 - eA.x1) < 3;
+      for (const eB of edgesB) {
+        const bHoriz = Math.abs(eB.y0 - eB.y1) < 3;
+        const bVert = Math.abs(eB.x0 - eB.x1) < 3;
+
+        if (aHoriz && bHoriz) {
+          const perpDist = Math.abs(eA.y0 - eB.y0);
+          const ovStart = Math.max(Math.min(eA.x0, eA.x1), Math.min(eB.x0, eB.x1));
+          const ovEnd = Math.min(Math.max(eA.x0, eA.x1), Math.max(eB.x0, eB.x1));
+          const overlap = ovEnd - ovStart;
+          if (overlap >= MIN_OVERLAP && perpDist <= MAX_GAP) {
+            let y = (eA.y0 + eB.y0) / 2;
+            if (zA.type === "INDOOR" && zB.type !== "INDOOR") y = eA.y0;
+            else if (zB.type === "INDOOR" && zA.type !== "INDOOR") y = eB.y0;
+            candidates.push({ x: (ovStart + ovEnd) / 2, y, perpDist, overlap });
+          }
+        } else if (aVert && bVert) {
+          const perpDist = Math.abs(eA.x0 - eB.x0);
+          const ovStart = Math.max(Math.min(eA.y0, eA.y1), Math.min(eB.y0, eB.y1));
+          const ovEnd = Math.min(Math.max(eA.y0, eA.y1), Math.max(eB.y0, eB.y1));
+          const overlap = ovEnd - ovStart;
+          if (overlap >= MIN_OVERLAP && perpDist <= MAX_GAP) {
+            let x = (eA.x0 + eB.x0) / 2;
+            if (zA.type === "INDOOR" && zB.type !== "INDOOR") x = eA.x0;
+            else if (zB.type === "INDOOR" && zA.type !== "INDOOR") x = eB.x0;
+            candidates.push({ x, y: (ovStart + ovEnd) / 2, perpDist, overlap });
+          }
+        }
+      }
+    }
+
+    if (candidates.length > 0) {
+      candidates.sort((u, v) => {
+        if (Math.abs(u.perpDist - v.perpDist) > 2) return u.perpDist - v.perpDist;
+        return v.overlap - u.overlap;
+      });
+      return { x: candidates[0].x, y: candidates[0].y };
+    }
+
+    const cA = getZoneCenter(zA);
+    const cB = getZoneCenter(zB);
+    return { x: (cA.x + cB.x) / 2, y: (cA.y + cB.y) / 2 };
   }
 
   _drawDoorToken(ctx, link, mx, my, p, useAssets) {
     const colorKey = normalizeColorKey(link.lockColor);
     const isColorLocked = Boolean(link.lockColor && !link.colorUnlocked);
     const tokenKey = `door_${link.isOpen ? "open" : "closed"}_${colorKey}`;
-    const size = clamp(22 * this.camera.zoom * p, 14, 34);
+    const size = clamp(22 * this.camera.zoom * p, 14, 32);
 
     ctx.save();
     if (useAssets) {
@@ -886,17 +958,22 @@ export class TacticalRenderer {
       ctx.beginPath();
       ctx.arc(mx + size * 0.42, my - size * 0.42, 6.5, 0, Math.PI * 2);
       ctx.fill();
-      ctx.font = "8px sans-serif";
+      ctx.fillStyle = "#fde68a";
+      ctx.font = "bold 8px sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText("🔒", mx + size * 0.42, my - size * 0.42);
+      ctx.fillText("鎖", mx + size * 0.42, my - size * 0.42);
     }
     if (link.linkedDoorGroupId) {
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath();
+      ctx.arc(mx - size * 0.44, my - size * 0.42, 6, 0, Math.PI * 2);
+      ctx.fill();
       ctx.fillStyle = "#facc15";
-      ctx.font = "bold 9px sans-serif";
+      ctx.font = "bold 8px sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText("⚡", mx - size * 0.44, my - size * 0.42);
+      ctx.fillText("連", mx - size * 0.44, my - size * 0.42);
     }
     ctx.restore();
   }
@@ -1357,22 +1434,24 @@ export class TacticalRenderer {
       }
     }
 
-    // Draw zoomed-out horde count badges on top
+    // Draw zoomed-out horde count badges on top (clamped below top bar so never occluded)
     for (const badge of hordeBadges) {
       ctx.save();
       const text = badge.label;
-      ctx.font = "bold 13px sans-serif";
-      const tw = ctx.measureText(text).width + 16;
-      drawRoundedRectPath(ctx, badge.x - tw / 2, badge.y - 12, tw, 24, 12);
-      ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
+      ctx.font = "bold 12px sans-serif";
+      const tw = ctx.measureText(text).width + 14;
+      const bx = clamp(badge.x, tw / 2 + 8, this.viewportWidth - tw / 2 - 8);
+      const by = clamp(badge.y, 50, this.viewportHeight - 56);
+      drawRoundedRectPath(ctx, bx - tw / 2, by - 11, tw, 22, 11);
+      ctx.fillStyle = "rgba(15, 23, 42, 0.86)";
       ctx.fill();
       ctx.strokeStyle = "#f97316";
-      ctx.lineWidth = 1.8;
+      ctx.lineWidth = 1.6;
       ctx.stroke();
       ctx.fillStyle = "#fef08a";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(text, badge.x, badge.y);
+      ctx.fillText(text, bx, by);
       ctx.restore();
     }
   }
